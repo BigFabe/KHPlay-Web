@@ -2,20 +2,59 @@ services:
   catalog:
     image: ${KHPLAY_CATALOG_IMAGE:-ghcr.io/bigfabe/khplay-catalog:latest}
     restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    mem_limit: 384m
+    pids_limit: 64
+    volumes:
+      - catalog-socket:/run/khplay
+      - browser-auth:/run/browser
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+  browser:
+    image: ${KHPLAY_BROWSER_IMAGE:-ghcr.io/browserless/chromium:latest}
+    depends_on:
+      catalog:
+        condition: service_healthy
+        restart: true
+    network_mode: service:catalog
+    restart: unless-stopped
     read_only: true
     tmpfs:
       - /tmp:size=256m,mode=1777
-    mem_limit: 768m
-    pids_limit: 192
+    mem_limit: 1g
+    pids_limit: 256
     volumes:
-      - catalog-socket:/run/khplay
+      - browser-auth:/run/browser:ro
     security_opt:
       - no-new-privileges:true
       - seccomp=./docker/seccomp.json
+    environment:
+      HOME: /tmp
+      HOST: 127.0.0.1
+      CHROME_SANDBOX: "true"
+      STRICT_TOKEN_USE: "true"
+      ENABLE_DEBUGGER: "false"
+      CONCURRENT: "1"
+      TIMEOUT: "-1"
+      DEBUG: "browserless.io:*:error"
+    command: ["sh", "-ec", 'export TOKEN="$$(cat /run/browser/token)"; test -n "$$TOKEN"; exec ./scripts/start.sh']
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/pressure', {headers: {Authorization:'Bearer '+require('node:fs').readFileSync('/run/browser/token','utf8')}}).then(r=>process.exit(r.ok?0:1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
   khplay:
     image: ${KHPLAY_IMAGE:-ghcr.io/bigfabe/khplay-web:latest}
     depends_on:
-      catalog:
+      browser:
         condition: service_healthy
     ports:
       - "127.0.0.1:4173:4173"
@@ -29,3 +68,4 @@ services:
       - catalog-socket:/run/khplay:ro
 volumes:
   catalog-socket:
+  browser-auth:

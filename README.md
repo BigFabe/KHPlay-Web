@@ -46,29 +46,40 @@ Settings, history and local favorites stay in your browser. The [player guide](d
 | Service | Image | Role |
 | --- | --- | --- |
 | Player | `ghcr.io/bigfabe/khplay-web:latest` | Serves the PWA, streams audio and resizes covers. |
-| Catalog | `ghcr.io/bigfabe/khplay-catalog:latest` | Reads live listings in an isolated Chromium container. |
+| Catalog | `ghcr.io/bigfabe/khplay-catalog:latest` | Parses listings and manages browser requests. |
+| Browser | `ghcr.io/browserless/chromium:latest` | Runs sandboxed Chromium for the catalog and sign-in. |
 
-The two services communicate over a Unix socket. The catalog exposes no network port. Keep the `docker/` directory beside `compose.yaml`.
+The player connects to the catalog over a Unix socket. Browserless runs locally and shares the catalog’s loopback interface. Only the player publishes a port.
 
-Run this from the installation directory whenever you want to update both services.
+**Before pulling v2 on a two-service installation**, replace `compose.yaml` once with the three-service version and keep the matching `docker/` directory beside it. Check that `docker compose config --services` lists `browser`, `catalog` and `khplay`. Pulling images alone cannot add the browser service.
+
+Run this from the installation directory to update all three services. Chromium updates follow [Browserless](https://github.com/browserless/browserless) releases independently of KHPlay releases.
 
 ```sh
 docker compose pull && docker compose up -d
 ```
 
-To stay on a specific release, set `KHPLAY_IMAGE` and `KHPLAY_CATALOG_IMAGE` in `.env` to the full image names with a matching version tag such as `1.2.0`.
+To pin KHPlay, set `KHPLAY_IMAGE` and `KHPLAY_CATALOG_IMAGE` in `.env` to full image names with matching release tags. Leave `KHPLAY_BROWSER_IMAGE` unset for automatic Browserless updates on pull, or set it to a full image reference with a known working digest.
 
 <details>
-<summary>Upgrading from v1.0.0 or installing from a downloaded archive</summary>
+<summary>Installing without registry access</summary>
 
-Stop the old stack with `docker compose down` before replacing its Compose file. Extract the new setup ZIP in the same directory. Keep the same browser origin to retain your favorites and settings.
-
-To install without registry access, download the Linux archive from the [v1.2.0 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v1.2.0) and run these commands next to the new Compose file.
+Download the setup ZIP, the Linux archive and SHA256SUMS from the [v2.0.0 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v2.0.0). The archive contains both KHPlay images. On a connected Linux x86-64 Docker host, also save the upstream browser image.
 
 ```sh
-docker load -i khplay-web-1.2.0-linux-amd64.tar.gz
-KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:1.2.0 \
-KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:1.2.0 \
+docker pull ghcr.io/browserless/chromium:latest
+docker save ghcr.io/browserless/chromium:latest | gzip > browser.tar.gz
+```
+
+Transfer all four files to the target host and run the following commands.
+
+```sh
+sha256sum -c SHA256SUMS
+unzip khplay-web-docker.zip
+docker load -i browser.tar.gz
+docker load -i khplay-web-2.0.0-linux-amd64.tar.gz
+KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:2.0.0 \
+KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:2.0.0 \
 docker compose up -d --pull never --wait
 ```
 

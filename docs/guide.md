@@ -10,7 +10,7 @@ Local weather is optional. With permission, the browser sends coordinates rounde
 
 Open **Settings → KHInsider favorites** and sign in with your username or email and password. Check the album count and select **Enable sync**. The heart now adds or removes favorites on KHInsider. Use **Refresh** to fetch changes made on the website. Signing out of KHPlay restores your separate local list. Existing favorites from the old extension remain in that local list.
 
-Only sign in on a server you trust, over HTTPS or on localhost. A reverse proxy must preserve the original Host header. Both containers process your credentials during sign-in. KHPlay does not save the password. The player keeps KHInsider session cookies in memory for up to 24 hours, and your browser receives an HttpOnly session cookie. Restarting the player ends the session. The last synced list remains in your browser until you sign out. Passkeys, additional verification and CAPTCHA prompts are not supported.
+Only sign in on a server you trust, over HTTPS or on localhost. A reverse proxy must preserve the original Host header. All three containers process your credentials during sign-in, including the third-party Browserless image. Chromium runs on your host. KHPlay does not use a hosted Browserless account. KHPlay does not save the password. The player keeps KHInsider session cookies in memory for up to 24 hours, and your browser receives an HttpOnly session cookie. Restarting the player ends the session. The last synced list remains in your browser until you sign out. Passkeys, additional verification and CAPTCHA prompts are not supported.
 
 The sandboxed Chromium worker opens a separate private browser context per operation. The login form runs without JavaScript. The favorites controls use the website’s JavaScript. Each private context closes as soon as the operation finishes.
 
@@ -18,13 +18,22 @@ For Last.fm scrobbling, enter your [API key and shared secret](https://www.last.
 
 # Build locally
 
-From the repository root, build both containers and use local tags.
+From the repository root, build the player and catalog and pull the upstream browser image.
 
 ```sh
+docker compose pull browser
 docker compose -f compose.yaml -f compose.build.yaml up -d --build --wait
 ```
 
-The catalog uses a [seccomp profile](../docker/seccomp.json) adapted from [Moby](https://github.com/moby/profiles/blob/main/seccomp/default.json) to permit Chromium sandbox namespaces. Both services run as non-root users with read-only root filesystems. Only the player publishes a port. Both services need outbound internet access.
+The browser uses a [seccomp profile](../docker/seccomp.json) adapted from [Moby](https://github.com/moby/profiles/blob/main/seccomp/default.json) to permit Chromium sandbox namespaces. All three services run as non-root users with read-only root filesystems. Only the player publishes a port.
+
+Browserless listens on loopback in the catalog’s network namespace. The catalog creates a random token in the shared `browser-auth` volume. The browser mounts this volume read-only. The player has no access to it. When it connects, the catalog checks Chromium’s PID and network namespaces and Seccomp-BPF status. If the check fails, the catalog closes the connection.
+
+After updating Browserless, run the following check when troubleshooting a failed connection. It prints the Chromium version if the sandbox is active. Run it while the catalog is idle because Browserless accepts one connection at a time.
+
+```sh
+docker compose exec -T catalog node --input-type=module -e "import {connectBrowser} from './browser.js'; const b = await connectBrowser(); console.log(b.version()); await b.close()"
+```
 
 # Develop without Docker
 

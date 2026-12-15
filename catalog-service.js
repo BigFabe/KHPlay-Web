@@ -1,11 +1,21 @@
 import { readBody } from './account.js'
 import { createServer } from 'node:http'
-import { unlink } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+import { unlink, writeFile } from 'node:fs/promises'
 import { localCatalog, privatePage, shutdown } from './queue.js'
 import { catalogPath } from './catalog.js'
 
 const socket = process.env.CATALOG_SOCKET
 if (!socket) throw Error('Missing socket path')
+// The browser reads this volume without access to the player socket.
+if (process.env.BROWSER_TOKEN_FILE) {
+  await writeFile(process.env.BROWSER_TOKEN_FILE, randomBytes(32).toString('hex'), {
+    flag: 'wx',
+    mode: 0o444,
+  }).catch((error) => {
+    if (error.code !== 'EEXIST') throw error
+  })
+}
 await unlink(socket).catch((error) => {
   if (error.code !== 'ENOENT') throw error
 })

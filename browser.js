@@ -1,9 +1,37 @@
+import { readFile } from 'node:fs/promises'
 import { accountPage } from './member.js'
 import { chromium } from 'playwright-core'
 import { base } from './src/library.js'
 import { allowedRedirect, catalogPath, parseCatalog, parseStreams } from './catalog.js'
 
+export async function connectBrowser() {
+  const token = await readFile(process.env.BROWSER_TOKEN_FILE, 'utf8')
+  if (!/^[a-f0-9]{64}$/.test(token)) throw Error('Invalid browser token')
+  const launch = encodeURIComponent(JSON.stringify({ headless: false }))
+  const remote = await chromium.connectOverCDP('ws://127.0.0.1:3000/chromium?launch=' + launch, {
+    headers: { Authorization: 'Bearer ' + token },
+    timeout: 6000,
+  })
+  try {
+    const page = await remote.newPage()
+    await page.goto('chrome://sandbox', { timeout: 3000 })
+    const status = await page.locator('body').innerText({ timeout: 2000 })
+    await page.close()
+    if (
+      !/PID namespaces\s+Yes/.test(status) ||
+      !/Network namespaces\s+Yes/.test(status) ||
+      !/Seccomp-BPF sandbox\s+Yes/.test(status)
+    )
+      throw Error('Chromium sandbox unavailable')
+    return remote
+  } catch (error) {
+    await remote.close()
+    throw error
+  }
+}
+
 function launch() {
+  if (process.env.BROWSER_TOKEN_FILE) return connectBrowser()
   return chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
     chromiumSandbox: true,

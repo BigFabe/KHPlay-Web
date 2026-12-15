@@ -52,9 +52,19 @@ jobs:
       - name: Check the release images
         run: |
           set -euo pipefail
-          docker run --rm --entrypoint chromium ghcr.io/bigfabe/khplay-catalog:latest --version
+          docker compose pull browser
+          docker run --rm --entrypoint sh ghcr.io/bigfabe/khplay-catalog:latest -ec '! command -v chromium'
           docker run --rm --entrypoint sh ghcr.io/bigfabe/khplay-web:latest -ec 'test -s dist/sw.js && ! command -v chromium'
           docker compose up -d --wait --wait-timeout 90 --pull never
+          docker compose exec -T catalog node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { connectBrowser } from './browser.js'
+          const anonymous = await fetch('http://127.0.0.1:3000/pressure')
+          assert.equal(anonymous.status, 401)
+          const browser = await connectBrowser()
+          console.log('Sandboxed Chromium', browser.version())
+          await browser.close()
+          JS
           curl --fail --silent http://127.0.0.1:4173/manifest.webmanifest
           docker compose down -v
       - name: Push version tags and latest to GHCR

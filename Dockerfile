@@ -1,7 +1,3 @@
-FROM docker.io/library/node:24-bookworm-slim AS browser-base
-RUN apt-get update && apt-get install -y --no-install-recommends chromium ca-certificates tini \
-    && rm -rf /var/lib/apt/lists/*
-
 FROM docker.io/library/node:24-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -12,17 +8,15 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-FROM browser-base AS catalog
+FROM deps AS catalog
 LABEL org.opencontainers.image.source="https://github.com/BigFabe/KHPlay-Web"
-WORKDIR /app
-ENV NODE_ENV=production HOME=/tmp CHROMIUM_PATH=/usr/bin/chromium CATALOG_SOCKET=/run/khplay/catalog.sock
+ENV NODE_ENV=production CATALOG_SOCKET=/run/khplay/catalog.sock BROWSER_TOKEN_FILE=/run/browser/token
 RUN install -d -o node -g node -m 0750 /run/khplay && touch /run/khplay/.keep
-COPY --from=deps /app/node_modules ./node_modules
+RUN install -d -o node -g node -m 0755 /run/browser && touch /run/browser/.keep
 COPY package.json catalog.js queue.js account.js member.js browser.js catalog-service.js ./
 COPY src/library.js ./src/
 USER node
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s CMD ["node","-e","require('node:http').get({socketPath:process.env.CATALOG_SOCKET,path:'/health'},r=>process.exit(r.statusCode===204?0:1))"]
-ENTRYPOINT ["/usr/bin/tini","--"]
 CMD ["node","catalog-service.js"]
 
 FROM deps AS player
