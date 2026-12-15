@@ -1,6 +1,12 @@
 name: Publish container images
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish as latest
+        required: true
+        type: string
   push:
     tags: ['v*.*.*']
 
@@ -16,16 +22,20 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       - name: Check release and run tests
         run: |
           set -euo pipefail
           version=$(node -p "require('./package.json').version")
-          [[ "$GITHUB_REF_NAME" == "v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RELEASE_TAG" == "v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           docker run --rm -v "$PWD:/app" -w /app node:24-bookworm-slim sh -ec 'npm ci --no-audit --no-fund && npm test'
           docker compose config --quiet
       - name: Build both images
@@ -35,7 +45,7 @@ jobs:
             name=khplay-web
             if [[ "$target" == catalog ]]; then name=khplay-catalog; fi
             docker build --pull --target "$target" \
-              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.revision=$REVISION" \
               --label "org.opencontainers.image.version=$VERSION" \
               -t "ghcr.io/bigfabe/$name:$VERSION" -t "ghcr.io/bigfabe/$name:latest" .
           done
