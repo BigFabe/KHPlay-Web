@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePage, parseStreams, mediaURL, artworkURL, parseCatalog, validPart } from '../catalog.js'
+import {
+  allowedRedirect,
+  catalogPath,
+  parsePage,
+  parseStreams,
+  mediaURL,
+  artworkURL,
+  parseCatalog,
+  validPart,
+} from '../catalog.js'
 import { prefix } from '../src/library.js'
 const host = 'https://nu.vgmtreasurechest.com/soundtracks/'
 test('Public album parser keeps encoded filenames, ignores related song links and duplicates', () => {
@@ -87,4 +96,29 @@ test('The cover belongs to this album and the resize endpoint accepts original i
     host + 'demo/test.svg',
   ])
     assert.equal(artworkURL(src), '')
+})
+
+test('Only public catalog requests and same-origin album redirects are allowed', () => {
+  const origin = 'https://downloads.khinsider.com'
+  assert.equal(catalogPath('search', 'A & B'), '/search?search=A%20%26%20B')
+  assert.equal(catalogPath('song', 'one/02%2520track.mp3'), prefix + 'one/02%2520track.mp3')
+  for (const [type, id] of [
+    ['album', '../private'],
+    ['song', 'x/song.mp3/extra'],
+    ['latest', 'extra'],
+    ['toString', ''],
+    ['search', '   '],
+    ['url', 'https://example.com'],
+  ])
+    assert.equal(catalogPath(type, id), '')
+  assert.ok(allowedRedirect(origin + prefix + 'one'))
+  assert.ok(allowedRedirect(origin + prefix + 'one/song.mp3'))
+  for (const url of [
+    'http://downloads.khinsider.com' + prefix + 'one',
+    origin + '/cp/favorites',
+    origin + prefix + '%2e%2e',
+    origin + '.example.org' + prefix + 'one',
+    'https://127.0.0.1/' + prefix + 'one',
+  ])
+    assert.equal(allowedRedirect(url), false)
 })

@@ -1,0 +1,11 @@
+services:
+  catalog:
+    image: khplay-catalog:local
+    build:
+      context: .
+      target: catalog
+  khplay:
+    image: khplay-web:local
+    build:
+      context: .
+      target: player

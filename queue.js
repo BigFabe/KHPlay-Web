@@ -1,3 +1,4 @@
+import { get } from 'node:http'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
 
@@ -57,9 +58,32 @@ function queue(script, timeout, idleMs, limit) {
 
   return { request, shutdown }
 }
-const pages = queue('./browser.js', 15000, 12000, 12)
+const pages = queue('./browser.js', 15000, 15 * 60 * 1000, 12)
 const images = queue('./artwork.js', 30000, 4000, 24)
-export const catalog = pages.request
+export const localCatalog = pages.request
+export function catalog(type, id = '') {
+  const socketPath = process.env.CATALOG_SOCKET
+  if (!socketPath) return localCatalog(type, id)
+  const path = '/' + type + '?id=' + encodeURIComponent(id)
+  return new Promise((resolve, reject) => {
+    get({ socketPath, path, signal: AbortSignal.timeout(16500) }, async (res) => {
+      try {
+        if (res.statusCode !== 200) throw Error('Catalog unavailable')
+        const chunks = []
+        let size = 0
+        for await (const chunk of res) {
+          size += chunk.length
+          if (size > 4 * 1024 * 1024) throw Error('Catalog result too large')
+          chunks.push(chunk)
+        }
+        resolve(JSON.parse(Buffer.concat(chunks).toString()))
+      } catch (error) {
+        res.destroy()
+        reject(error)
+      }
+    }).on('error', reject)
+  })
+}
 export const artwork = (src) => images.request('cover', src)
 export function shutdown() {
   pages.shutdown()

@@ -1,0 +1,33 @@
+import { createServer } from 'node:http'
+import { unlink } from 'node:fs/promises'
+import { localCatalog, shutdown } from './queue.js'
+import { catalogPath } from './catalog.js'
+
+const socket = process.env.CATALOG_SOCKET
+if (!socket) throw Error('Missing socket path')
+await unlink(socket).catch((error) => {
+  if (error.code !== 'ENOENT') throw error
+})
+process.umask(0o077)
+const service = createServer(async (req, res) => {
+  if (req.method !== 'GET') return res.writeHead(405).end()
+  if (req.url === '/health') return res.writeHead(204).end()
+  try {
+    const url = new URL(req.url, 'http://localhost')
+    const type = url.pathname.slice(1)
+    const id = url.searchParams.get('id') || ''
+    if (!catalogPath(type, id)) return res.writeHead(400).end()
+    const result = await localCatalog(type, id)
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result))
+  } catch (error) {
+    console.warn('Catalog request failed', error.message.split('\n')[0])
+    res.writeHead(502).end()
+  }
+})
+service.listen(socket)
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.once(signal, () => {
+    service.close()
+    shutdown()
+    service.closeAllConnections()
+  })

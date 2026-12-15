@@ -1,0 +1,63 @@
+name: Publish container images
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check release and run tests
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [[ "$GITHUB_REF_NAME" == "v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          docker run --rm -v "$PWD:/app" -w /app node:24-bookworm-slim sh -ec 'npm ci --no-audit --no-fund && npm test'
+          docker compose config --quiet
+      - name: Build both images
+        run: |
+          set -euo pipefail
+          for target in player catalog; do
+            name=khplay-web
+            if [[ "$target" == catalog ]]; then name=khplay-catalog; fi
+            docker build --pull --target "$target" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              -t "ghcr.io/bigfabe/$name:$VERSION" -t "ghcr.io/bigfabe/$name:latest" .
+          done
+      - name: Check the release images
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint chromium ghcr.io/bigfabe/khplay-catalog:latest --version
+          docker run --rm --entrypoint sh ghcr.io/bigfabe/khplay-web:latest -ec 'test -s dist/sw.js && ! command -v chromium'
+          docker compose up -d --wait --wait-timeout 90 --pull never
+          curl --fail --silent http://127.0.0.1:4173/manifest.webmanifest
+          docker compose down -v
+      - name: Push version tags and latest to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for tag in "$VERSION" latest; do
+            for name in khplay-web khplay-catalog; do
+              docker push "ghcr.io/bigfabe/$name:$tag"
+            done
+          done
+          for name in khplay-web khplay-catalog; do
+            gh api "/users/BigFabe/packages/container/$name" --jq '[.name,.visibility] | @tsv' || echo "Package visibility could not be queried"
+          done

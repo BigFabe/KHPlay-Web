@@ -1,10 +1,31 @@
 services:
-  khplay:
-    image: ${KHPLAY_IMAGE:-khplay-web:local}
-    build: .
-    ports:
-      - "127.0.0.1:4173:4173"
+  catalog:
+    image: ${KHPLAY_CATALOG_IMAGE:-ghcr.io/bigfabe/khplay-catalog:latest}
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    mem_limit: 768m
+    pids_limit: 192
+    volumes:
+      - catalog-socket:/run/khplay
     security_opt:
       - no-new-privileges:true
       - seccomp=./docker/seccomp.json
+  khplay:
+    image: ${KHPLAY_IMAGE:-ghcr.io/bigfabe/khplay-web:latest}
+    depends_on:
+      catalog:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4173:4173"
+    restart: unless-stopped
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - catalog-socket:/run/khplay:ro
+volumes:
+  catalog-socket:

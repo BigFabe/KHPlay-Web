@@ -1,5 +1,5 @@
 import { parseDocument, DomUtils as dom } from 'htmlparser2'
-import { base, prefix } from './src/library.js'
+import { base, prefix, lists } from './src/library.js'
 
 export const validPart = (s) =>
   !!s && s.length < 1500 && !/[\x00-\x20/\\?#]/.test(s) && !/^(?:\.|%2e){1,2}$/i.test(s)
@@ -112,4 +112,23 @@ export function parseCatalog(type, { html, pathname }) {
       return { items }
   }
   throw Error('Unexpected catalog page')
+}
+
+export function catalogPath(type, id) {
+  if (Object.hasOwn(lists, type) && !id) return lists[type]
+  if (type === 'search' && id.trim() && id.length < 600)
+    return '/search?search=' + encodeURIComponent(id)
+  if (type === 'album' && validPart(id)) return prefix + id
+  if (type === 'song') {
+    const parts = id.split('/')
+    if (parts.length === 2 && parts.every(validPart) && id.endsWith('.mp3')) return prefix + id
+  }
+  return ''
+}
+
+export function allowedRedirect(url) {
+  const u = URL.parse(url)
+  if (!u || u.origin !== base || u.username || u.password || !u.pathname.startsWith(prefix)) return false
+  const path = u.pathname.slice(prefix.length).replace(/\/$/, '')
+  return Boolean(catalogPath('album', path) || catalogPath('song', path))
 }

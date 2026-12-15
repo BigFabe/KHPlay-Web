@@ -1,74 +1,105 @@
-import { base, prefix, lists } from './src/library.js'
-
 import { chromium } from 'playwright-core'
-import { parseCatalog, parseStreams } from './catalog.js'
+import { base } from './src/library.js'
+import { allowedRedirect, catalogPath, parseCatalog, parseStreams } from './catalog.js'
+
+function launch() {
+  return chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+    chromiumSandbox: true,
+    headless: false,
+    args: ['--ozone-platform=headless'],
+    timeout: 6000,
+    handleSIGINT: false,
+    handleSIGTERM: false,
+  })
+}
 
 let browser
 process.once('disconnect', async () => {
   await browser?.close()
 })
 
-function allowed(url) {
-  const { origin, pathname } = new URL(url)
-  return (
-    origin === base &&
-    (pathname.startsWith(prefix) || pathname === '/search' || Object.values(lists).includes(pathname))
-  )
-}
-
-async function read(path, deadline) {
-  if (Date.now() >= deadline) throw Error('Catalog busy')
-  let page
-  try {
-    if (!browser?.isConnected()) {
-      browser = await chromium.launch({
-        executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
-        chromiumSandbox: true,
-        headless: false,
-        args: ['--ozone-platform=headless'],
-        timeout: 6000,
-        handleSIGINT: false,
-        handleSIGTERM: false,
-      })
-      if (!process.connected) {
-        await browser.close()
-        throw Error('Shutting down')
-      }
+// Read only the main HTTP response. Never hand remote HTML to the renderer.
+async function read(page, path, deadline) {
+  const session = await page.context().newCDPSession(page)
+  const first = new URL(base + path).href
+  await session.send('Fetch.enable', {
+    patterns: [
+      { urlPattern: '*', requestStage: 'Request' },
+      { urlPattern: '*', requestStage: 'Response' },
+    ],
+  })
+  const { promise, resolve, reject } = Promise.withResolvers()
+  let hops = 0
+  async function paused({
+    requestId,
+    request,
+    resourceType,
+    responseStatusCode,
+    responseErrorReason,
+    responseHeaders,
+  }) {
+    if (resourceType !== 'Document' || request.method !== 'GET' || responseErrorReason)
+      throw Error('Unexpected request')
+    if (!responseStatusCode) {
+      if (++hops > 4 || (hops === 1 ? request.url !== first : !allowedRedirect(request.url)))
+        throw Error('Unexpected redirect')
+      return session.send('Fetch.continueRequest', { requestId })
     }
-    // A fresh context per document keeps cookies and page state out of other requests.
-    page = await browser.newPage({ javaScriptEnabled: false, serviceWorkers: 'block' })
-    await page.route('**/*', (route) => {
-      const req = route.request()
-      return req.resourceType() === 'document' && req.frame() === page.mainFrame() && allowed(req.url())
-        ? route.continue()
-        : route.abort()
-    })
-    const response = await page.goto(base + path, {
-      waitUntil: 'domcontentloaded',
-      timeout: Math.max(1, Math.min(10000, deadline - Date.now())),
-    })
-    if (!response?.ok() || !allowed(response.url())) throw Error('KHInsider HTTP ' + response?.status())
-    return { html: await response.text(), pathname: new URL(response.url()).pathname }
+    if ([301, 302, 303, 307, 308].includes(responseStatusCode))
+      return session.send('Fetch.continueRequest', { requestId })
+    if (
+      responseStatusCode !== 200 ||
+      !responseHeaders.some(
+        (h) => h.name.toLowerCase() === 'content-type' && /^text\/html\b/i.test(h.value),
+      )
+    )
+      throw Error('Catalog HTTP ' + responseStatusCode)
+    const { stream: handle } = await session.send('Fetch.takeResponseBodyAsStream', { requestId })
+    let size = 0
+    const chunks = []
+    for (;;) {
+      const { data, base64Encoded, eof } = await session.send('IO.read', { handle, size: 65536 })
+      const chunk = Buffer.from(data, base64Encoded ? 'base64' : 'utf8')
+      size += chunk.length
+      if (size > 12 * 1024 * 1024) throw Error('Catalog document too large')
+      chunks.push(chunk)
+      if (eof) break
+    }
+    resolve({ html: Buffer.concat(chunks).toString(), pathname: new URL(request.url).pathname })
+  }
+  session.on('Fetch.requestPaused', (e) => paused(e).catch(reject))
+  // Closing this single-use page cancels the paused navigation, including on timeout.
+  const timeout = Math.max(1, deadline - Date.now())
+  const timer = setTimeout(() => reject(Error('Catalog timeout')), timeout)
+  page.goto(first, { timeout }).then(() => reject(Error('Unexpected navigation')), reject)
+  try {
+    return await promise
   } finally {
-    await page?.close().catch(() => {})
+    clearTimeout(timer)
   }
 }
-
 async function lookup(type, id, deadline) {
-  const path =
-    type === 'search'
-      ? '/search?search=' + encodeURIComponent(id)
-      : type === 'album' || type === 'song'
-        ? prefix + id
-        : lists[type]
-  if (!allowed(base + path)) throw Error('Invalid catalog path')
-  const page = await read(path, deadline)
-  if (type !== 'song') return parseCatalog(type, page)
-  const links = parseStreams(page.html)
-  if (!links.flac && !links.mp3) throw Error('No stream')
-  return links
+  const path = catalogPath(type, id)
+  if (!path || Date.now() >= deadline) throw Error('Invalid catalog request')
+  if (!browser?.isConnected()) {
+    browser = await launch()
+    if (!process.connected) {
+      await browser.close()
+      throw Error('Shutting down')
+    }
+  }
+  const page = await browser.newPage({ javaScriptEnabled: false, serviceWorkers: 'block' })
+  try {
+    const document = await read(page, path, deadline)
+    if (type !== 'song') return parseCatalog(type, document)
+    const links = parseStreams(document.html)
+    if (!links.flac && !links.mp3) throw Error('No stream')
+    return links
+  } finally {
+    await page.close().catch(() => {})
+  }
 }
-
 process.on('message', async ({ type, id, deadline }) => {
   try {
     const data = await lookup(type, id, deadline)

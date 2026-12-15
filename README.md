@@ -1,60 +1,79 @@
-KHPlay Web is a self-hosted game music player for [KHInsider](https://downloads.khinsider.com/). Put on a daily mix, watch the sun set over a pixel art lake, or search for a soundtrack you remember. It runs in Chrome and installs as a Progressive Web App.
+<p align="center">
+  <img src="docs/seasons.png" width="880" alt="The pixel art lake at sunrise, on a summer afternoon and under autumn lanterns">
+</p>
 
-[Download the latest release](https://github.com/BigFabe/KHPlay-Web/releases/latest) · [KHPlay for Android](https://github.com/BigFabe/KHPlay)
+<p align="center">
+  <strong>KHPlay Web</strong><br>
+  Game soundtracks by a quiet pixel art lake.<br><br>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="https://github.com/BigFabe/KHPlay-Web/releases/latest">Latest release</a> ·
+  <a href="docs/guide.md">Player guide</a> ·
+  <a href="https://github.com/BigFabe/KHPlay">Android app</a>
+</p>
 
-# Run the prebuilt image
+Put on a daily mix or find the soundtrack to a game you grew up with. KHPlay streams from [KHInsider](https://downloads.khinsider.com/) and runs on your own server. Install it in Chrome and let the lake follow the time of day, the seasons and your local weather.
 
-On a Linux x86-64 machine with Docker and Docker Compose, download the image archive and the Docker setup ZIP from the [release page](https://github.com/BigFabe/KHPlay-Web/releases/latest). Save both in the same directory and run these commands for v1.0.0.
+# Quick start
 
-```sh
-unzip khplay-web-1.0.0-docker.zip
-docker load -i khplay-web-1.0.0-linux-amd64.tar.gz
-docker compose up -d --no-build
-```
-
-Open [localhost:4173](http://localhost:4173/) in Chrome. Choose **Settings → Install KHPlay** or use Chrome’s install button in the address bar. Keep the container running for searches and new streams. To stop it, run `docker compose down`.
-
-The image includes Node.js and Chromium. The server runs as a non-root user and needs Linux user namespaces for the Chromium sandbox. Keep the included `docker` directory next to `compose.yaml`. The [seccomp profile](docker/seccomp.json) adapts [Moby’s default profile](https://github.com/moby/profiles/blob/main/seccomp/default.json) to allow Chromium to use `clone` and `unshare`.
-
-Compose binds to localhost. To install KHPlay on another device, use an HTTPS reverse proxy. Restrict access at the proxy because the app has no server-side authentication.
-
-# Listen and explore
-
-- Press `/` to search the live catalog. Browse new albums, two Top 100 charts and related soundtracks. Public browsing, playback and local favorites work without an extension.
-- Press Space to play or pause. Click the artwork to open the album or the track title to expand the player. Set a minimum track length to skip short jingles during automatic playback.
-- FLAC is preferred by default. Choose MP3 to save bandwidth. If one format is missing or fails to play, KHPlay tries the other.
-- Change the time of day, season, weather and animations in Settings. English is the default. German and system language options are available.
-- Large artwork uses the original cover at up to 720 × 720 pixels. Lists use smaller previews.
-
-# Storage and privacy
-
-Settings, favorites and listening history stay in your browser profile. The service worker saves the interface, up to 50 album listings and fully streamed tracks. The default audio cache uses up to 4 GB of disk space. You can change the limit or clear the cache in Settings. Chrome may remove data when storage runs low.
-
-The server opens public catalog pages in isolated Chromium contexts with page scripts disabled. The catalog process exits after 12 idle seconds. Audio streams independently. Catalog availability depends on KHInsider. Offline album pages identify saved track lists.
-
-Local weather is optional. With permission, the browser sends coordinates rounded to 0.1 degrees to [Open-Meteo](https://open-meteo.com/). KHPlay retains the weather report, hemisphere and update time.
-
-## Optional accounts
-
-To sync favorites with your KHInsider account, open Settings and download the extension under KHInsider favorites. Unzip it, enable Developer mode at `chrome://extensions`, choose **Load unpacked** and select the extracted directory. Reload KHPlay. The extension supports desktop Chrome on localhost or 127.0.0.1 at port 4173.
-
-Sign in on KHInsider. The server never receives your KHInsider password or session cookies. **The first sync replaces local favorites with your account list.**
-
-For Last.fm scrobbling, enter your [API key and shared secret](https://www.last.fm/api/account/create) in Settings, authorize access on Last.fm and confirm in KHPlay. Credentials are encrypted in IndexedDB. Code running on the same origin can still access them.
-
-# Build from source
-
-Clone this repository and run `docker compose up -d --build` from its root. To work without Docker, install Node.js 22.13 or newer, npm, zip and Chromium on Linux. Set `CHROMIUM_PATH` if Chromium is outside `/usr/bin/chromium`.
+You’ll need Docker Compose on a Linux x86-64 host with user namespaces enabled. The [setup ZIP](https://github.com/BigFabe/KHPlay-Web/releases/latest/download/khplay-web-docker.zip) includes the Compose file and Chromium sandbox profile.
 
 ```sh
-npm ci
-npm test
-npm run build
-npm start
+mkdir -p khplay && cd khplay
+curl -fLO https://github.com/BigFabe/KHPlay-Web/releases/latest/download/khplay-web-docker.zip
+unzip khplay-web-docker.zip
+docker compose pull
+docker compose up -d --wait
 ```
 
-Use `npm run dev` for Vite on port 5173 without the service worker. Run `node tests/live.js` against a running server to check live search, albums, cover resizing, audio ranges and charts. It uses port 4173 unless you set `KHPLAY_URL`.
+Open [localhost:4173](http://localhost:4173/) in Chrome and choose **Settings → Install KHPlay**. Search, playback and local favorites work without an account or extension.
+
+For a remote server, use an HTTPS reverse proxy with access control. The player binds to localhost and has no built-in authentication.
+
+# At the lake
+
+| To… | Try this |
+| --- | --- |
+| Find a soundtrack | Press `/` to search, browse new albums or explore either Top 100 chart. |
+| Control playback | Press Space to pause. Click the title for the full player or the cover for the album. |
+| Skip short jingles | Set a minimum track length for automatic playback. You can still play any track manually. |
+| Save bandwidth | Switch from FLAC to MP3. If one format is unavailable, the player tries the other. |
+| Set the mood | Pick a season, change the weather or turn off animations for a still scene. |
+
+Settings, history and favorites stay in your browser. The [player guide](docs/guide.md) covers offline listening, optional KHInsider favorites sync, Last.fm and local builds.
+
+# Docker images and updates
+
+| Service | Image | Role |
+| --- | --- | --- |
+| Player | `ghcr.io/bigfabe/khplay-web:latest` | Serves the PWA, streams audio and resizes covers. |
+| Catalog | `ghcr.io/bigfabe/khplay-catalog:latest` | Reads live listings in an isolated Chromium container. |
+
+The two services communicate over a Unix socket. The catalog exposes no network port. Keep the `docker/` directory beside `compose.yaml`.
+
+Run this from the installation directory whenever you want to update both services.
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+To stay on a specific release, set `KHPLAY_IMAGE` and `KHPLAY_CATALOG_IMAGE` in `.env` to the full image names with a matching version tag such as `1.1.0`.
+
+<details>
+<summary>Upgrading from v1.0.0 or installing from a downloaded archive</summary>
+
+Stop the old stack with `docker compose down` before replacing its Compose file. Extract the new setup ZIP in the same directory. Keep the same browser origin to retain your favorites and settings.
+
+To install without registry access, download the Linux archive from the [v1.1.0 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v1.1.0) and run these commands next to the new Compose file.
+
+```sh
+docker load -i khplay-web-1.1.0-linux-amd64.tar.gz
+KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:1.1.0 \
+KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:1.1.0 \
+docker compose up -d --pull never --wait
+```
+
+</details>
 
 # Credits
 
-The lake illustrations, Nunito and part of the starter selection come from [KHPlay for Android](https://github.com/BigFabe/KHPlay). See the [Nunito license](public/Nunito-OFL.txt) and the [seccomp profile license](docker/LICENSE). Music and artwork belong to their respective owners. KHPlay is an unofficial player.
+KHPlay is an unofficial player. The lake illustrations and starter selection come from [KHPlay for Android](https://github.com/BigFabe/KHPlay). Music and artwork belong to their respective owners. [Nunito license](public/Nunito-OFL.txt) · [Seccomp profile license](docker/LICENSE)
