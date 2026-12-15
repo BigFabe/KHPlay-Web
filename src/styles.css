@@ -25,6 +25,9 @@
   background: var(--bg);
   color: var(--cream);
 }
+:root:has(.hero) {
+  overscroll-behavior-y: none;
+}
 * {
   box-sizing: border-box;
 }
@@ -142,8 +145,14 @@ nav button,
 .row {
   gap: 12px;
 }
+#app {
+  isolation: isolate;
+  container-type: inline-size;
+  --header-height: 94px;
+  --main-gap: 10px;
+}
 .header {
-  height: 94px;
+  height: var(--header-height);
   gap: 24px;
 }
 .logo {
@@ -229,18 +238,14 @@ kbd {
   background: #ffffff0c;
 }
 main {
-  padding: 10px 0 165px;
+  padding: var(--main-gap) 0 165px;
 }
 .hero {
-  isolation: isolate;
+  --sky: calc(var(--header-height) + var(--main-gap));
   position: relative;
-  overflow: hidden;
-  border-radius: 26px;
   height: clamp(290px, 24vw, 342px);
-  background: #46294d;
 }
-canvas,
-.shade {
+canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -248,10 +253,22 @@ canvas,
   image-rendering: pixelated;
   z-index: -1;
 }
-.shade {
-  background:
-    linear-gradient(90deg, #241629fa 0%, #28172fe8 20%, #2c193691 39%, transparent 66%),
-    linear-gradient(0deg, #241528a6, transparent 23%);
+/* The lake spans the page behind the header and the daily mix. */
+.hero canvas {
+  top: calc(-1 * var(--sky));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100cqw;
+  height: calc(100% + var(--sky) + 60px);
+  mask-image:
+    linear-gradient(to bottom, #0007, #000 32%, #000 71%, #000b 82%, #0003 94%, transparent),
+    linear-gradient(to right, #0008, #0004 19%, #0006 38%, #000 64%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+header:has(+ main .hero) .search {
+  background: #211926a8;
+  border-color: #ffffff24;
 }
 .intro {
   height: 100%;
@@ -259,7 +276,6 @@ canvas,
   flex-direction: column;
   justify-content: center;
   align-items: start;
-  padding-left: 4.5%;
 }
 .eyebrow {
   gap: 10px;
@@ -754,16 +770,14 @@ select,
   max-width: 100%;
 }
 @media (min-width: 1450px) {
-  .header {
-    height: 104px;
+  #app {
+    --header-height: 104px;
   }
 }
 @media (max-height: 830px) and (min-width: 1000px) {
-  .header {
-    height: 82px;
-  }
-  main {
-    padding-top: 6px;
+  #app {
+    --header-height: 82px;
+    --main-gap: 6px;
   }
   .hero {
     height: clamp(258px, 34vh, 285px);
@@ -823,9 +837,11 @@ select,
   .wrap {
     width: 93%;
   }
+  #app {
+    --header-height: 80px;
+  }
   .header {
     gap: 14px;
-    height: 80px;
   }
   .logo {
     font-size: 24px;
@@ -882,8 +898,15 @@ select,
   .hero {
     height: 250px;
   }
-  .shade {
-    background: linear-gradient(90deg, #241629fa 0%, #28172fe0 25%, #2c193691 42%, transparent 70%);
+}
+@media (581px <= width <= 960px) {
+  .hero canvas {
+    mask-image:
+      linear-gradient(to bottom, #0006, #000 36%, #000 72%, transparent),
+      linear-gradient(to right, #0006, #0004 25%, #0006 46%, #000 68%);
+  }
+  .hero h1 {
+    font-size: min(5vw, 42px);
   }
 }
 @media (max-width: 760px) {
@@ -894,8 +917,10 @@ select,
   .grid {
     --n: 4;
   }
+  #app {
+    --header-height: 72px;
+  }
   .header {
-    height: 72px;
     gap: 12px;
   }
   .header > .icon {
@@ -937,13 +962,9 @@ select,
   }
   .hero {
     height: 234px;
-    border-radius: 20px;
   }
   .hero h1 {
-    font-size: 36px;
-  }
-  .intro {
-    padding-left: 5%;
+    font-size: min(5vw, 36px);
   }
   .eyebrow {
     font-size: 11px;
@@ -1125,15 +1146,17 @@ select,
     height: 315px;
     display: flex;
     align-items: end;
-    background: #28192f;
   }
   .hero canvas {
-    height: 68%;
+    height: min(88vw, 75% + var(--sky));
+    object-fit: cover;
+    mask-image:
+      linear-gradient(to bottom, #0007, #000 37%, #000 68%, #000a 80%, transparent),
+      radial-gradient(ellipse 66% 43% at 20% 93%, transparent 18%, #000 91%);
   }
-
   .intro {
     height: auto;
-    padding: 0 0 19px 6%;
+    padding: 0 0 19px;
     width: 100%;
   }
   .hero h1 {
@@ -1228,6 +1251,27 @@ select,
     scroll-behavior: auto !important;
   }
 }
+.settings {
+  overscroll-behavior: contain;
+  scroll-padding-top: 72px;
+}
+.settings .dialogBody {
+  padding-top: 0;
+}
+.settingsHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.settingsHeader .close {
+  position: static;
+}
 .setting {
   margin-top: 19px;
   width: 100%;
@@ -1238,6 +1282,28 @@ select,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.setting select {
+  width: 10rem;
+  flex-shrink: 0;
+  padding-inline: 12px;
+}
+.setting + .setting.line {
+  margin-top: 12px;
+}
+@media (max-width: 420px) {
+  .setting.line {
+    gap: 8px;
+  }
+  .setting.line > strong {
+    overflow-wrap: anywhere;
+  }
+  .setting .row {
+    gap: 6px;
+  }
+  .setting select {
+    width: 9rem;
+  }
 }
 .options {
   display: flex;
@@ -1260,7 +1326,7 @@ input[role='switch']:checked {
   color: var(--bg);
 }
 .dialogBody p,
-.setting + .line {
+.cacheUsage {
   font-size: 14px;
   margin: 9px 0 15px;
 }
@@ -1279,6 +1345,7 @@ input[role='switch']:checked {
   margin: 0;
 }
 input[role='switch'] {
+  flex-shrink: 0;
   appearance: none;
   display: flex;
   align-items: center;
@@ -1311,12 +1378,5 @@ input[role='switch']:checked:before {
   }
   .hero .expand:not(:hover) {
     background: #201024a3;
-  }
-}
-@media (max-width: 580px) {
-  .hero .shade {
-    background:
-      linear-gradient(0deg, #28192f 1%, #28192f 32%, #28192f80 43%, transparent 56%),
-      linear-gradient(45deg, #25122bb8, transparent 70%);
   }
 }

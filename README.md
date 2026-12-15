@@ -56,19 +56,19 @@ Run this from the installation directory whenever you want to update both servic
 docker compose pull && docker compose up -d
 ```
 
-To stay on a specific release, set `KHPLAY_IMAGE` and `KHPLAY_CATALOG_IMAGE` in `.env` to the full image names with a matching version tag such as `1.1.0`.
+To stay on a specific release, set `KHPLAY_IMAGE` and `KHPLAY_CATALOG_IMAGE` in `.env` to the full image names with a matching version tag such as `1.1.1`.
 
 <details>
 <summary>Upgrading from v1.0.0 or installing from a downloaded archive</summary>
 
 Stop the old stack with `docker compose down` before replacing its Compose file. Extract the new setup ZIP in the same directory. Keep the same browser origin to retain your favorites and settings.
 
-To install without registry access, download the Linux archive from the [v1.1.0 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v1.1.0) and run these commands next to the new Compose file.
+To install without registry access, download the Linux archive from the [v1.1.1 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v1.1.1) and run these commands next to the new Compose file.
 
 ```sh
-docker load -i khplay-web-1.1.0-linux-amd64.tar.gz
-KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:1.1.0 \
-KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:1.1.0 \
+docker load -i khplay-web-1.1.1-linux-amd64.tar.gz
+KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:1.1.1 \
+KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:1.1.1 \
 docker compose up -d --pull never --wait
 ```
 

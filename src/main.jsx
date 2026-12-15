@@ -146,7 +146,6 @@ function Hero() {
   return (
     <div class="hero">
       <Lake />
-      <div class="shade" />
       <div class="intro">
         <div class="eyebrow">
           <Icon size={21} />

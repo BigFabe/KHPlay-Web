@@ -289,7 +289,7 @@ function AudioCache() {
     <>
       <Select
         state={cacheSize}
-        label="Audio-Cache"
+        label={tr('Audio-Cache', 'Audio cache')}
         choices={Object.fromEntries(
           [0, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768].map((n) => [
             n,
@@ -298,7 +298,7 @@ function AudioCache() {
         )}
         onChange={(v) => (cacheSize.value = Number(v))}
       />
-      <div class="line">
+      <div class="line cacheUsage">
         <small>
           {used === null
             ? tr('Speicherlimit auf dem Gerät', 'On-device storage limit')
@@ -327,7 +327,6 @@ export function Preferences() {
     )
   return (
     <>
-      <h2>{tr('Einstellungen', 'Settings')}</h2>
       <Options
         state={lang}
         label={tr('Sprache', 'Language')}

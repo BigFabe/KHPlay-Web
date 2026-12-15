@@ -194,6 +194,9 @@ export function Dialog() {
     document.body.classList.add('locked')
     return () => document.body.classList.remove('locked')
   }, [])
+  const closeButton = (
+    <Button extra="close" icon={X} label={tr('Schließen', 'Close')} action={() => (panel.value = '')} />
+  )
   return (
     <dialog
       ref={ref}
@@ -204,12 +207,14 @@ export function Dialog() {
       }}
     >
       <div class="dialogBody">
-        <Button
-          extra="close"
-          icon={X}
-          label={tr('Schließen', 'Close')}
-          action={() => (panel.value = '')}
-        />
+        {name === 'settings' ? (
+          <div class="settingsHeader">
+            <h2>{tr('Einstellungen', 'Settings')}</h2>
+            {closeButton}
+          </div>
+        ) : (
+          closeButton
+        )}
         {name === 'queue' ? (
           <>
             <h2>{tr('Warteschlange', 'Queue')}</h2>
