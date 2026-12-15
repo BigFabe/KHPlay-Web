@@ -14,11 +14,13 @@ import {
   panel,
   notify,
   connected,
-  bridge,
+  account,
+  accountError,
+  go,
   sync,
   syncFavorites,
   syncing,
-  favorites,
+  accountFavorites,
 } from './store'
 import { changeFormat, cacheSize, cacheMessage, reorder, lastUser, lastResult, scrobble } from './player'
 import { summary, report, refreshWeather } from './weather'
@@ -198,80 +200,101 @@ function LastFM() {
   )
 }
 function Connect() {
+  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  const allowed = location.protocol === 'https:' || local
+  function submit(e) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const data = new FormData(form)
+    form.reset()
+    account('login', { username: data.get('username').trim(), password: data.get('password') })
+  }
   return (
     <>
-      <p>
-        {tr(
-          'Nur für den Abgleich deiner Lieblinge mit deinem KHInsider-Konto brauchst du die optionale Erweiterung. Die Anmeldung bleibt auf KHInsider.',
-          'The optional extension is only needed to sync favorites with your KHInsider account. Sign-in stays on KHInsider.',
-        )}
-      </p>
-      {!connected.value ? (
+      {!connected.value &&
+        (allowed ? (
+          <form method="post" onSubmit={submit}>
+            <p>
+              {tr(
+                'Melde dich nur auf deinem eigenen KHPlay-Server an. Er übermittelt deine Zugangsdaten an KHInsider und hält die Sitzung bis zu 24 Stunden im Arbeitsspeicher. Dein Passwort wird nicht gespeichert.',
+                'Only sign in on a KHPlay server you trust. It sends your credentials to KHInsider and keeps the session in memory for up to 24 hours. Your password is not saved.',
+              )}
+            </p>
+            <label>
+              {tr('Benutzername oder E-Mail', 'Username or email')}
+              <input class="field" name="username" autoComplete="username" required maxLength={254} />
+            </label>
+            <label>
+              {tr('Passwort', 'Password')}
+              <input
+                class="field"
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                maxLength={512}
+              />
+            </label>
+            <button class="primary" type="submit" disabled={syncing.value}>
+              {syncing.value
+                ? tr('Bitte warten …', 'Please wait…')
+                : tr('Bei KHInsider anmelden', 'Sign in to KHInsider')}
+            </button>
+          </form>
+        ) : (
+          <p>
+            {tr(
+              'Anmeldung nur über HTTPS oder localhost möglich.',
+              'Sign-in requires HTTPS or localhost.',
+            )}
+          </p>
+        ))}
+      {accountError.value && <p role="alert">{accountError.value}</p>}
+      {connected.value && (
         <>
-          <a class="text" href="/khplay-chrome.zip" download>
-            <Download size={17} />
-            {tr('Chrome-Erweiterung herunterladen', 'Download Chrome extension')}
-          </a>
           <p>
-            {tr(
-              'Entpacke die ZIP-Datei. Aktiviere auf chrome://extensions den Entwicklermodus, wähle „Entpackte Erweiterung laden“ und öffne den Ordner. Lade KHPlay anschließend neu.',
-              'Unzip the file. On chrome://extensions enable developer mode, choose “Load unpacked” and select the folder. Then reload KHPlay.',
-            )}
+            {accountFavorites.value.length} {tr('Lieblinge bei KHInsider', 'favorites on KHInsider')}
           </p>
           <p>
             {tr(
-              'Die Erweiterung ist für den lokalen Player auf Port 4173 eingerichtet. Ohne sie bleiben Lieblinge lokal.',
-              'The extension is configured for the local player on port 4173. Without it, favorites stay local.',
+              'Mit aktivem Abgleich ändert das Herz deine KHInsider-Liste. Aktualisieren lädt Änderungen von KHInsider. Deine lokale Liste bleibt separat erhalten.',
+              'While syncing, the heart updates your KHInsider list. Refresh to load changes from KHInsider. Your local list stays separate.',
             )}
           </p>
-          <a class="text" href={base + '/forums/login'} target="_blank" rel="noreferrer">
-            {tr('Bei KHInsider anmelden', 'Sign in on KHInsider')} <ExternalLink size={16} />
-          </a>
-        </>
-      ) : (
-        <>
-          <button
-            class="secondary"
-            onClick={() =>
-              bridge('login').catch(() =>
-                notify(tr('KHInsider nicht erreichbar', 'KHInsider unavailable')),
-              )
-            }
-          >
-            {tr('KHInsider öffnen und anmelden', 'Open KHInsider and sign in')}{' '}
-            <ExternalLink size={16} />
-          </button>
-          <p>
-            {tr(
-              'Bestätige ggf. den Zugriff im neuen Tab. Beim Synchronisieren ersetzt deine KHInsider-Liste die lokalen Lieblinge. Änderungen werden dann an KHInsider gesendet.',
-              'Complete verification in the new tab if requested. Sync replaces local favorites with your KHInsider list. Changes are then sent to KHInsider.',
-            )}
-          </p>
-          <button
-            class="primary"
-            disabled={syncing.value}
-            onClick={() => {
-              if (
-                sync.value ||
-                !favorites.value.length ||
-                confirm(tr('Lokale Liste ersetzen?', 'Replace local favorites?'))
-              )
-                syncFavorites()
-            }}
-          >
-            {tr('Lieblinge synchronisieren', 'Sync favorites')}
-          </button>
-          <a class="text" href={base + '/cp/favorites'} target="_blank" rel="noreferrer">
-            {tr('Konto verwalten oder abmelden', 'Manage account or sign out')}{' '}
-            <ExternalLink size={16} />
-          </a>
+          {sync.value ? (
+            <button class="secondary" disabled={syncing.value} onClick={syncFavorites}>
+              {tr('Lieblinge aktualisieren', 'Refresh favorites')}
+            </button>
+          ) : (
+            <button
+              class="primary"
+              disabled={syncing.value}
+              onClick={() => {
+                sync.value = true
+                go('favorites')
+              }}
+            >
+              {tr('Abgleich aktivieren', 'Enable sync')}
+            </button>
+          )}
         </>
       )}
-      {sync.value && (
-        <button class="text" onClick={() => (sync.value = false)}>
-          {tr('Synchronisierung trennen', 'Stop syncing')}
+      {sync.value && !connected.value && (
+        <p>
+          {tr(
+            'Deine zuletzt geladenen Lieblinge bleiben bis zur Abmeldung sichtbar.',
+            'Your last synced favorites remain visible until you sign out.',
+          )}
+        </p>
+      )}
+      {(sync.value || connected.value) && (
+        <button class="text" disabled={syncing.value} onClick={() => account('logout')}>
+          {tr('Abmelden und lokale Liste verwenden', 'Sign out and use local favorites')}
         </button>
       )}
+      <a class="text" href={base + '/cp/favorites'} target="_blank" rel="noreferrer">
+        {tr('Auf KHInsider öffnen', 'Open on KHInsider')} <ExternalLink size={16} />
+      </a>
     </>
   )
 }
@@ -440,9 +463,11 @@ export function Preferences() {
           </strong>
           <span class="text">
             {v === 'connect'
-              ? sync.value
-                ? tr('Verbunden', 'Connected')
-                : tr('Verbinden', 'Connect')
+              ? !connected.value && sync.value
+                ? tr('Anmelden', 'Sign in')
+                : connected.value
+                  ? tr('Verbunden', 'Connected')
+                  : tr('Verbinden', 'Connect')
               : lastUser.value || tr('Einrichten', 'Set up')}
             <ChevronRight size={17} />
           </span>

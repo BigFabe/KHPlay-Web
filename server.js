@@ -1,3 +1,4 @@
+import { accountHandler } from './account.js'
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
@@ -20,7 +21,6 @@ const types = {
   ttf: 'font/ttf',
   webmanifest: 'application/manifest+json',
   txt: 'text/plain',
-  zip: 'application/zip',
 }
 function json(res, value) {
   res.setHeader('content-type', 'application/json')
@@ -39,10 +39,12 @@ async function resolveStreams(id) {
   }
   return catalog('song', id)
 }
+const account = accountHandler()
 async function serve(req, res, url) {
   const type = url.pathname.slice(5),
     id = url.searchParams.get('id') || ''
   res.setHeader('Cache-Control', 'no-store')
+  if (type === 'account') return account(req, res)
   if (type === 'cover') {
     const src = artworkURL(url.searchParams.get('src'))
     if (!src) return res.writeHead(400).end()

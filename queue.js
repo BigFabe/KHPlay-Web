@@ -44,12 +44,12 @@ function queue(script, timeout, idleMs, limit) {
     }
   }
 
-  // One page at a time. Identical concurrent requests share the same result.
+  // One page at a time. Identical concurrent public requests share the same result.
   function request(type, id = '') {
-    const key = type + '/' + id
+    const key = type === 'account' ? Symbol() : type + '/' + id
     if (pending.has(key)) return pending.get(key)
     if (stopping || pending.size >= limit) return Promise.reject(Error('Worker busy'))
-    const deadline = Date.now() + timeout
+    const deadline = Date.now() + (type === 'account' ? 30000 : timeout)
     const job = tail.then(() => run(type, id, deadline)).finally(() => pending.delete(key))
     tail = job.catch(() => {})
     pending.set(key, job)
@@ -60,6 +60,7 @@ function queue(script, timeout, idleMs, limit) {
 }
 const pages = queue('./browser.js', 15000, 15 * 60 * 1000, 12)
 const images = queue('./artwork.js', 30000, 4000, 24)
+export const privatePage = (input) => pages.request('account', input)
 export const localCatalog = pages.request
 export function catalog(type, id = '') {
   const socketPath = process.env.CATALOG_SOCKET

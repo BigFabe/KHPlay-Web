@@ -25,7 +25,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-Open [localhost:4173](http://localhost:4173/) in Chrome and choose **Settings → Install KHPlay**. Search, playback and local favorites work without an account or extension.
+Open [localhost:4173](http://localhost:4173/) in Chrome and choose **Settings → Install KHPlay**. No extension is required. Search, playback and local favorites work without an account. Sign in under **Settings → KHInsider favorites** to sync with KHInsider on a server you trust.
 
 For a remote server, use an HTTPS reverse proxy with access control. The player binds to localhost and has no built-in authentication.
 
@@ -39,7 +39,7 @@ For a remote server, use an HTTPS reverse proxy with access control. The player 
 | Save bandwidth | Switch from FLAC to MP3. If one format is unavailable, the player tries the other. |
 | Set the mood | Pick a season, change the weather or turn off animations for a still scene. |
 
-Settings, history and favorites stay in your browser. The [player guide](docs/guide.md) covers offline listening, optional KHInsider favorites sync, Last.fm and local builds.
+Settings, history and local favorites stay in your browser. The [player guide](docs/guide.md) covers offline listening, optional KHInsider favorites sync, Last.fm and local builds.
 
 # Docker images and updates
 

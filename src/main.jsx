@@ -48,6 +48,7 @@ import {
   notify,
   minimum,
   sync,
+  connected,
   syncFavorites,
 } from './store'
 import { shuffled, eligible } from './library'
@@ -462,7 +463,7 @@ function Collection({ route }) {
         <h2>{fav ? tr('Lieblinge', 'Favorites') : tr('Verlauf', 'History')}</h2>
         {fav ? (
           <div class="row">
-            {sync.value && (
+            {sync.value && connected.value && (
               <Button icon={RefreshCw} label={tr('Aktualisieren', 'Refresh')} action={syncFavorites} />
             )}
             <select
@@ -473,7 +474,7 @@ function Collection({ route }) {
               <option value="added">{tr('Zuletzt gemerkt', 'Recently saved')}</option>
               <option value="name">A–Z</option>
               <option value="year">{tr('Erscheinungsjahr', 'Release year')}</option>
-              {sync.value && (
+              {sync.value && connected.value && (
                 <option value="catalog">{tr('Neu auf KHInsider', 'New on KHInsider')}</option>
               )}
             </select>
@@ -509,7 +510,7 @@ function Collection({ route }) {
           </button>
         </div>
       )}
-      {fav && !sync.value && <Access />}
+      {fav && (!sync.value || !connected.value) && <Access />}
     </>
   )
 }

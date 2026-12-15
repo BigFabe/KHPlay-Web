@@ -1,3 +1,4 @@
+import { accountPage } from './member.js'
 import { chromium } from 'playwright-core'
 import { base } from './src/library.js'
 import { allowedRedirect, catalogPath, parseCatalog, parseStreams } from './catalog.js'
@@ -80,7 +81,7 @@ async function read(page, path, deadline) {
   }
 }
 async function lookup(type, id, deadline) {
-  const path = catalogPath(type, id)
+  const path = type === 'account' || catalogPath(type, id)
   if (!path || Date.now() >= deadline) throw Error('Invalid catalog request')
   if (!browser?.isConnected()) {
     browser = await launch()
@@ -89,6 +90,7 @@ async function lookup(type, id, deadline) {
       throw Error('Shutting down')
     }
   }
+  if (type === 'account') return accountPage(browser, id)
   const page = await browser.newPage({ javaScriptEnabled: false, serviceWorkers: 'block' })
   try {
     const document = await read(page, path, deadline)
@@ -105,6 +107,7 @@ process.on('message', async ({ type, id, deadline }) => {
     const data = await lookup(type, id, deadline)
     if (process.connected) process.send({ data })
   } catch (error) {
-    if (process.connected) process.send({ error: error.message.split('\n')[0] })
+    if (process.connected)
+      process.send({ error: type === 'account' ? 'Account unavailable' : error.message.split('\n')[0] })
   }
 })

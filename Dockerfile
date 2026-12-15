@@ -8,7 +8,6 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 FROM deps AS build
-RUN apt-get update && apt-get install -y --no-install-recommends zip
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
@@ -19,7 +18,7 @@ WORKDIR /app
 ENV NODE_ENV=production HOME=/tmp CHROMIUM_PATH=/usr/bin/chromium CATALOG_SOCKET=/run/khplay/catalog.sock
 RUN install -d -o node -g node -m 0750 /run/khplay && touch /run/khplay/.keep
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json catalog.js queue.js browser.js catalog-service.js ./
+COPY package.json catalog.js queue.js account.js member.js browser.js catalog-service.js ./
 COPY src/library.js ./src/
 USER node
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s CMD ["node","-e","require('node:http').get({socketPath:process.env.CATALOG_SOCKET,path:'/health'},r=>process.exit(r.statusCode===204?0:1))"]
@@ -31,7 +30,7 @@ RUN install -d -o node -g node -m 0750 /run/khplay && touch /run/khplay/.keep
 LABEL org.opencontainers.image.source="https://github.com/BigFabe/KHPlay-Web"
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4173 CATALOG_SOCKET=/run/khplay/catalog.sock
 COPY --from=build /app/dist ./dist
-COPY server.js catalog.js queue.js artwork.js ./
+COPY server.js catalog.js queue.js account.js artwork.js ./
 COPY src/library.js ./src/
 USER node
 EXPOSE 4173

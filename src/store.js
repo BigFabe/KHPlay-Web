@@ -22,7 +22,10 @@ export const lang = saved('language', 'en'),
   weather = saved('weather', 'clear'),
   motion = saved('motion', true),
   recents = saved('recent', []),
-  favorites = saved('likes', []),
+  localFavorites = saved('likes', []),
+  accountFavorites = saved('accountLikes', []),
+  sync = saved('accountSync', false),
+  favorites = computed(() => (sync.value ? accountFavorites.value : localFavorites.value)),
   heard = saved('heard', []),
   searches = saved('searches', []),
   sort = saved('sort', 'added'),
@@ -163,55 +166,75 @@ export async function api(endpoint, options = {}) {
   if (!r.ok) throw Error(String(r.status))
   return r.json()
 }
-export const connected = signal(false),
-  sync = saved('sync', false)
-window.addEventListener('message', (e) => {
-  if (e.source === window && e.data?.khReady) connected.value = true
-})
-window.postMessage({ kh: 'ping' }, location.origin)
-export function bridge(action, id) {
-  const request = crypto.randomUUID()
-  return new Promise((resolve, reject) => {
-    const finish = (e) => {
-      if (e.source !== window || e.data?.khAnswer !== request) return
-      clearTimeout(timeout)
-      window.removeEventListener('message', finish)
-      if (e.data.error) reject(Error(e.data.error))
-      else resolve(e.data.result)
-    }
-    const timeout = setTimeout(() => {
-      window.removeEventListener('message', finish)
-      reject(Error('timeout'))
-    }, 30000)
-    window.addEventListener('message', finish)
-    window.postMessage({ kh: action, id, request }, location.origin)
-  })
-}
 export function catalog(type, id = '', options) {
   return api(type + '?id=' + encodeURIComponent(id), options)
 }
 export const syncing = signal(false)
-export async function syncFavorites() {
+const signedIn = saved('accountSignedIn', false)
+export const connected = signal(false)
+export const accountError = signal('')
+export function liked(a) {
+  return favorites.value.some((f) => f.id === a.id)
+}
+export async function account(action, data = {}) {
+  if (syncing.value) return
   syncing.value = true
+  accountError.value = ''
   try {
-    const list = await bridge('favorites')
-    if (!Array.isArray(list)) throw Error()
-    favorites.value = remember(list)
-    sync.value = true
-    notify(tr('Lieblinge aktualisiert', 'Favorites updated'))
-  } catch {
-    notify(
-      tr(
-        'Melde dich bei KHInsider an und bestätige den Zugriff.',
-        'Sign in and confirm access on KHInsider.',
-      ),
-    )
+    const result = await api('account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...data }),
+      signal: AbortSignal.timeout(35000),
+    })
+    if (action === 'logout') {
+      sync.value = false
+      signedIn.value = false
+      connected.value = false
+      accountFavorites.value = []
+      if (sort.value === 'catalog') sort.value = 'added'
+      return
+    }
+    signedIn.value = true
+    connected.value = true
+    if (action === 'status') return
+    accountFavorites.value = remember(result.items)
+    if (action === 'favorites') notify(tr('Lieblinge aktualisiert', 'Favorites updated'))
+  } catch (error) {
+    if (error.message === '401') {
+      signedIn.value = false
+      connected.value = false
+    }
+    if (action === 'status') return
+    const message =
+      error.message === '401'
+        ? action === 'login'
+          ? tr(
+              'Anmeldung fehlgeschlagen. Prüfe deine Zugangsdaten.',
+              'Sign-in failed. Check your credentials.',
+            )
+          : tr('Sitzung abgelaufen. Bitte erneut anmelden.', 'Session expired. Sign in again.')
+        : error.message === '422'
+          ? tr(
+              'Diese zusätzliche Bestätigung wird noch nicht unterstützt.',
+              'This additional verification is not supported yet.',
+            )
+          : error.message === '429'
+            ? tr('Bitte warte kurz und versuche es erneut.', 'Please wait a moment and try again.')
+            : tr(
+                'KHInsider konnte die Anfrage nicht bestätigen.',
+                'KHInsider could not confirm the request.',
+              )
+    accountError.value = message
+    if (panel.value !== 'connect') notify(message)
   } finally {
     syncing.value = false
   }
 }
-export function liked(a) {
-  return favorites.value.some((f) => f.id === a.id)
+if (signedIn.value || sync.value) account('status')
+export function syncFavorites() {
+  if (!connected.value) panel.value = 'connect'
+  else return account('favorites')
 }
 export async function like(a) {
   if (syncing.value) return
@@ -221,18 +244,10 @@ export async function like(a) {
       panel.value = 'connect'
       return
     }
-    syncing.value = true
-    try {
-      const result = await bridge(add ? 'add' : 'remove', a.id)
-      if (!Array.isArray(result) || result.some((f) => f.id === a.id) !== add) throw Error()
-      favorites.value = remember(result)
-    } catch {
-      notify(tr('Änderung bei KHInsider nicht bestätigt.', 'Change not confirmed on KHInsider.'))
-    } finally {
-      syncing.value = false
-    }
-    return
+    return account(add ? 'add' : 'remove', { id: a.id })
   }
-  favorites.value = add ? [a, ...favorites.value] : favorites.value.filter((f) => f.id !== a.id)
+  localFavorites.value = add
+    ? [a, ...localFavorites.value]
+    : localFavorites.value.filter((f) => f.id !== a.id)
 }
 export const albumURL = (a) => base + prefix + a.id

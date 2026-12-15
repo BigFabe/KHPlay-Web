@@ -1,6 +1,7 @@
+import { readBody } from './account.js'
 import { createServer } from 'node:http'
 import { unlink } from 'node:fs/promises'
-import { localCatalog, shutdown } from './queue.js'
+import { localCatalog, privatePage, shutdown } from './queue.js'
 import { catalogPath } from './catalog.js'
 
 const socket = process.env.CATALOG_SOCKET
@@ -10,6 +11,14 @@ await unlink(socket).catch((error) => {
 })
 process.umask(0o077)
 const service = createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/account') {
+    try {
+      const result = await privatePage(await readBody(req, 128 * 1024))
+      return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result))
+    } catch {
+      return res.writeHead(502).end()
+    }
+  }
   if (req.method !== 'GET') return res.writeHead(405).end()
   if (req.url === '/health') return res.writeHead(204).end()
   try {
