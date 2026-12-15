@@ -1,0 +1,8 @@
+*
+!package*.json
+!index.html
+!*.js
+!src/
+!public/
+!tools/shell.js
+!extension/

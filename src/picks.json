@@ -1,0 +1,389 @@
+[
+  {
+    "name": "Stardew Valley",
+    "artist": "ConcernedApe",
+    "cover": "/covers/stardew-valley-original-soundtrack-2018.webp",
+    "tracks": [
+      {
+        "name": "Stardew Valley Overture",
+        "file": "1-01%2520Stardew%2520Valley%2520Overture.mp3",
+        "seconds": 146
+      },
+      {
+        "name": "Cloud Country",
+        "file": "1-02%2520Cloud%2520Country.mp3",
+        "seconds": 90
+      },
+      {
+        "name": "Grandpa's Theme",
+        "file": "1-03%2520Grandpa%2527s%2520Theme.mp3",
+        "seconds": 62
+      },
+      {
+        "name": "Settling In",
+        "file": "1-04%2520Settling%2520In.mp3",
+        "seconds": 108
+      },
+      {
+        "name": "Spring (It's a Big World Outside)",
+        "file": "1-05%2520Spring%2520%2528It%2527s%2520a%2520Big%2520World%2520Outside%2529.mp3",
+        "seconds": 236
+      },
+      {
+        "name": "Spring (The Valley Comes Alive)",
+        "file": "1-06%2520Spring%2520%2528The%2520Valley%2520Comes%2520Alive%2529.mp3",
+        "seconds": 263
+      },
+      {
+        "name": "Spring (Wild Horseradish Jam)",
+        "file": "1-07%2520Spring%2520%2528Wild%2520Horseradish%2520Jam%2529.mp3",
+        "seconds": 245
+      },
+      {
+        "name": "Pelican Town",
+        "file": "1-08%2520Pelican%2520Town.mp3",
+        "seconds": 137
+      }
+    ],
+    "id": "stardew-valley-original-soundtrack-2018",
+    "year": 2018
+  },
+  {
+    "name": "Hollow Knight",
+    "artist": "Christopher Larkin",
+    "cover": "/covers/hollow-knight-original-soundtrack.webp",
+    "tracks": [
+      {
+        "name": "Enter Hallownest",
+        "file": "01.%2520Enter%2520Hallownest.mp3",
+        "seconds": 90
+      },
+      {
+        "name": "Dirtmouth",
+        "file": "02.%2520Dirtmouth.mp3",
+        "seconds": 115
+      },
+      {
+        "name": "Crossroads",
+        "file": "03.%2520Crossroads.mp3",
+        "seconds": 148
+      },
+      {
+        "name": "False Knight",
+        "file": "04.%2520False%2520Knight.mp3",
+        "seconds": 185
+      },
+      {
+        "name": "Greenpath",
+        "file": "05.%2520Greenpath.mp3",
+        "seconds": 217
+      },
+      {
+        "name": "Hornet",
+        "file": "06.%2520Hornet.mp3",
+        "seconds": 167
+      },
+      {
+        "name": "Reflection",
+        "file": "07.%2520Reflection.mp3",
+        "seconds": 99
+      },
+      {
+        "name": "Mantis Lords",
+        "file": "08.%2520Mantis%2520Lords.mp3",
+        "seconds": 106
+      }
+    ],
+    "id": "hollow-knight-original-soundtrack",
+    "year": 2017
+  },
+  {
+    "id": "coffee-talk",
+    "name": "Coffee Talk",
+    "artist": "Andrew Jeremy",
+    "year": 2020,
+    "cover": "/covers/coffee-talk.webp",
+    "tracks": [
+      {
+        "name": "A Day With Coffee",
+        "file": "01.%2520A%2520Day%2520With%2520Coffee.mp3",
+        "seconds": 330
+      },
+      {
+        "name": "Calming Drizzle",
+        "file": "02.%2520Calming%2520Drizzle.mp3",
+        "seconds": 320
+      },
+      {
+        "name": "Tenderhearted",
+        "file": "03.%2520Tenderhearted.mp3",
+        "seconds": 360
+      },
+      {
+        "name": "Come Closer",
+        "file": "04.%2520Come%2520Closer.mp3",
+        "seconds": 335
+      },
+      {
+        "name": "Moon Bright",
+        "file": "05.%2520Moon%2520Bright.mp3",
+        "seconds": 300
+      },
+      {
+        "name": "Cup Of Sweetness",
+        "file": "06.%2520Cup%2520Of%2520Sweetness.mp3",
+        "seconds": 396
+      },
+      {
+        "name": "Lonely Space",
+        "file": "07.%2520Lonely%2520Space.mp3",
+        "seconds": 324
+      },
+      {
+        "name": "Little Sway",
+        "file": "08.%2520Little%2520Sway.mp3",
+        "seconds": 365
+      },
+      {
+        "name": "Hot On Cold",
+        "file": "09.%2520Hot%2520On%2520Cold.mp3",
+        "seconds": 389
+      }
+    ]
+  },
+  {
+    "name": "Animal Crossing: New Leaf",
+    "shortName": "Animal Crossing",
+    "artist": "Kazumi Totaka",
+    "cover": "/covers/animal-crossing-new-leaf.webp",
+    "tracks": [
+      {
+        "name": "Main Theme",
+        "file": "001%2520-%2520Main%2520Theme.mp3",
+        "seconds": 64
+      },
+      {
+        "name": "Loading the Game (Isabelle)",
+        "file": "002%2520-%2520Loading%2520the%2520Game%2520%2528Isabelle%2529.mp3",
+        "seconds": 51
+      },
+      {
+        "name": "Prologue - Train Arriving",
+        "file": "003%2520-%2520Prologue%2520-%2520Train%2520Arriving.mp3",
+        "seconds": 45
+      },
+      {
+        "name": "Prologue - Coming Out of the Station",
+        "file": "004%2520-%2520Prologue%2520-%2520Coming%2520Out%2520of%2520the%2520Station.mp3",
+        "seconds": 6
+      },
+      {
+        "name": "Prologue - So This Is Our New Mayor",
+        "file": "005%2520-%2520Prologue%2520-%2520So%2520This%2520Is%2520Our%2520New%2520Mayor.mp3",
+        "seconds": 5
+      },
+      {
+        "name": "Prologue - Welcome to Our Village!",
+        "file": "006%2520-%2520Prologue%2520-%2520Welcome%2520to%2520Our%2520Village%2521.mp3",
+        "seconds": 49
+      },
+      {
+        "name": "Prologue - Go See Tom Nook",
+        "file": "007%2520-%2520Prologue%2520-%2520Go%2520See%2520Tom%2520Nook.mp3",
+        "seconds": 46
+      },
+      {
+        "name": "Prologue - Where Do You Want Your House",
+        "file": "008%2520-%2520Prologue%2520-%2520Where%2520Do%2520You%2520Want%2520Your%2520House.mp3",
+        "seconds": 79
+      }
+    ],
+    "id": "animal-crossing-new-leaf",
+    "year": 2012
+  },
+  {
+    "name": "Minecraft",
+    "artist": "C418",
+    "cover": "/covers/minecraft.webp",
+    "tracks": [
+      {
+        "name": "Key",
+        "file": "1-01.%2520Key.mp3",
+        "seconds": 65
+      },
+      {
+        "name": "Door",
+        "file": "1-02.%2520Door.mp3",
+        "seconds": 111
+      },
+      {
+        "name": "Subwoofer Lullaby",
+        "file": "1-03.%2520Subwoofer%2520Lullaby.mp3",
+        "seconds": 209
+      },
+      {
+        "name": "Death",
+        "file": "1-04.%2520Death.mp3",
+        "seconds": 42
+      },
+      {
+        "name": "Living Mice",
+        "file": "1-05.%2520Living%2520Mice.mp3",
+        "seconds": 178
+      },
+      {
+        "name": "Moog City",
+        "file": "1-06.%2520Moog%2520City.mp3",
+        "seconds": 160
+      },
+      {
+        "name": "Haggstrom",
+        "file": "1-07.%2520Haggstrom.mp3",
+        "seconds": 204
+      },
+      {
+        "name": "Minecraft",
+        "file": "1-08.%2520Minecraft.mp3",
+        "seconds": 254
+      }
+    ],
+    "id": "minecraft",
+    "year": 2011
+  },
+  {
+    "id": "a-short-hike-2019",
+    "name": "A Short Hike",
+    "artist": "Mark Sparling",
+    "year": 2019,
+    "cover": "/covers/a-short-hike-2019.webp",
+    "tracks": [
+      {
+        "name": "Beach Buds (Short Hike)",
+        "file": "01.%2520Beach%2520Buds%2520%2528Short%2520Hike%2529.mp3",
+        "seconds": 192
+      },
+      {
+        "name": "Somewhere In The Woods (Short Hike)",
+        "file": "02.%2520Somewhere%2520In%2520The%2520Woods%2520%2528Short%2520Hike%2529.mp3",
+        "seconds": 224
+      },
+      {
+        "name": "See You At The Top (Short Hike)",
+        "file": "03.%2520See%2520You%2520At%2520The%2520Top%2520%2528Short%2520Hike%2529.mp3",
+        "seconds": 353
+      }
+    ]
+  },
+  {
+    "id": "legend-of-zelda-the-breath-of-the-wild-original-soundtrack",
+    "name": "Zelda: Breath of the Wild",
+    "artist": "Manaka Kataoka",
+    "year": 2018,
+    "cover": "/covers/legend-of-zelda-the-breath-of-the-wild-original-soundtrack.webp",
+    "tracks": [
+      {
+        "name": "Main Theme",
+        "file": "1-01.%2520Main%2520Theme.mp3",
+        "seconds": 122
+      },
+      {
+        "name": "Opening",
+        "file": "1-02.%2520Opening.mp3",
+        "seconds": 44
+      },
+      {
+        "name": "The Towers Rise",
+        "file": "1-03.%2520The%2520Towers%2520Rise.mp3",
+        "seconds": 42
+      },
+      {
+        "name": "The Beast",
+        "file": "1-04.%2520The%2520Beast.mp3",
+        "seconds": 40
+      },
+      {
+        "name": "Shiekah Tower",
+        "file": "1-05.%2520Shiekah%2520Tower.mp3",
+        "seconds": 118
+      },
+      {
+        "name": "The Old Man Appears",
+        "file": "1-06.%2520The%2520Old%2520Man%2520Appears.mp3",
+        "seconds": 13
+      },
+      {
+        "name": "Shrine Trial Start",
+        "file": "1-07.%2520Shrine%2520Trial%2520Start.mp3",
+        "seconds": 9
+      },
+      {
+        "name": "Shrine",
+        "file": "1-08.%2520Shrine.mp3",
+        "seconds": 247
+      }
+    ]
+  },
+  {
+    "name": "Undertale Piano Collection",
+    "artist": "Toby Fox",
+    "cover": "/covers/undertale-piano-solo-collection-vol1-2024.webp",
+    "tracks": [
+      {
+        "name": "Once Upon a Time",
+        "file": "01.%2520Once%2520Upon%2520a%2520Time.mp3",
+        "seconds": 129
+      },
+      {
+        "name": "Your Best Friend",
+        "file": "02.%2520Your%2520Best%2520Friend.mp3",
+        "seconds": 71
+      },
+      {
+        "name": "sans.",
+        "file": "03.%2520sans..mp3",
+        "seconds": 82
+      },
+      {
+        "name": "Snowdin Town",
+        "file": "04.%2520Snowdin%2520Town.mp3",
+        "seconds": 107
+      },
+      {
+        "name": "Temmie Village",
+        "file": "05.%2520Temmie%2520Village.mp3",
+        "seconds": 115
+      },
+      {
+        "name": "Oh! One True Love",
+        "file": "06.%2520Oh%2521%2520One%2520True%2520Love.mp3",
+        "seconds": 144
+      },
+      {
+        "name": "Undertale",
+        "file": "07.%2520Undertale.mp3",
+        "seconds": 277
+      },
+      {
+        "name": "His Theme",
+        "file": "08.%2520His%2520Theme.mp3",
+        "seconds": 122
+      }
+    ],
+    "id": "undertale-piano-solo-collection-vol1-2024",
+    "year": 2024
+  },
+  {
+    "name": "Sonic 1 Revisited",
+    "artist": "Remix",
+    "cover": "/covers/sonic-1-revisited.webp",
+    "tracks": [
+      {
+        "name": "Green Hill Zone Act 1",
+        "file": "01%2520Green%2520Hill%2520Zone%2520Act%25201.mp3",
+        "seconds": 128
+      }
+    ],
+    "id": "sonic-1-revisited",
+    "year": 2013
+  }
+]
