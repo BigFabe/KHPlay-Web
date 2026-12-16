@@ -64,7 +64,7 @@ To pin KHPlay, set `KHPLAY_IMAGE` and `KHPLAY_CATALOG_IMAGE` in `.env` to full i
 <details>
 <summary>Installing without registry access</summary>
 
-Download the setup ZIP, the Linux archive and SHA256SUMS from the [v2.1.0 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v2.1.0). The archive contains both KHPlay images. On a connected Linux x86-64 Docker host, also save the upstream browser image.
+Download the setup ZIP, the Linux archive and SHA256SUMS from the [v2.2.0 release](https://github.com/BigFabe/KHPlay-Web/releases/tag/v2.2.0). The archive contains both KHPlay images. On a connected Linux x86-64 Docker host, also save the upstream browser image.
 
 ```sh
 docker pull ghcr.io/browserless/chromium:latest
@@ -77,9 +77,9 @@ Transfer all four files to the target host and run the following commands.
 sha256sum -c SHA256SUMS
 unzip khplay-web-docker.zip
 docker load -i browser.tar.gz
-docker load -i khplay-web-2.1.0-linux-amd64.tar.gz
-KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:2.1.0 \
-KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:2.1.0 \
+docker load -i khplay-web-2.2.0-linux-amd64.tar.gz
+KHPLAY_IMAGE=ghcr.io/bigfabe/khplay-web:2.2.0 \
+KHPLAY_CATALOG_IMAGE=ghcr.io/bigfabe/khplay-catalog:2.2.0 \
 docker compose up -d --pull never --wait
 ```
 
