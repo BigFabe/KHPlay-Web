@@ -1,8 +1,10 @@
 # Storage and privacy
 
-Settings, favorites and listening history stay in your browser profile. The service worker saves the interface, up to 50 album listings and fully streamed tracks. The default audio cache uses up to 4 GB of disk space. You can change the limit or clear the cache in Settings. Chrome may remove data when storage runs low.
+Settings, favorites and listening history stay in your browser profile. The service worker saves the interface, up to 2,000 album listings and fully streamed tracks. The default audio cache uses up to 4 GB of disk space. You can change the limit or clear the cache in Settings. Chrome may remove data when storage runs low.
 
-The public catalog uses a fresh browser context with JavaScript disabled for each request. It intercepts the HTTP response before rendering and parses the HTML in Node.js. The browser exits after 15 idle minutes. Audio streams independently. Catalog availability depends on KHInsider. Offline album pages identify saved track lists.
+KHPlay opens saved album listings directly for 90 days. After that, the next visit requests a fresh copy. Album listings are separate from the audio cache and do not count toward its limit. Use **Refresh album** to check for changes sooner. If the network or catalog service is unavailable, KHPlay labels the saved copy. Search results and charts still load live.
+
+The public catalog uses a fresh browser context with JavaScript disabled for each request. It intercepts the HTTP response before rendering and parses the HTML in Node.js. The browser exits after 15 idle minutes. Audio streams independently. Catalog availability depends on KHInsider.
 
 The lake follows local time automatically. With location permission, the browser sends coordinates rounded to 0.1 degrees to [Open-Meteo](https://open-meteo.com/) for current conditions and sunrise and sunset times. The report stays in memory and refreshes hourly while the app is visible. Without location access or weather data, the lake shows clear skies and uses seasonal estimates for daylight. You can change location permission in your browser’s site settings.
 

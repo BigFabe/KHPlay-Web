@@ -354,16 +354,21 @@ function SearchPage() {
 function AlbumPage({ id }) {
   const [data, set] = useState(null),
     [error, fail] = useState(false),
+    [loading, setLoading] = useState(true),
     [revision, retry] = useState(0)
   useEffect(() => {
     let stale = false
     fail(false)
-    getAlbum(id)
+    setLoading(true)
+    getAlbum(id, revision > 0)
       .then((d) => {
         if (!stale) set(d)
       })
       .catch(() => {
         if (!stale) fail(true)
+      })
+      .finally(() => {
+        if (!stale) setLoading(false)
       })
     return () => (stale = true)
   }, [id, revision])
@@ -388,6 +393,14 @@ function AlbumPage({ id }) {
               {tr('Abspielen', 'Play')}
             </button>
             <Like a={a} />
+            <Button
+              icon={loading ? LoaderCircle : RefreshCw}
+              extra={loading ? 'spin' : ''}
+              size={19}
+              label={tr('Album aktualisieren', 'Refresh album')}
+              disabled={loading}
+              action={() => retry(revision + 1)}
+            />
             <a class="icon" title="KHInsider" href={albumURL(a)} target="_blank" rel="noreferrer">
               <ExternalLink size={20} />
             </a>
@@ -406,7 +419,10 @@ function AlbumPage({ id }) {
       ) : null}
       {data?.offline && (
         <div class="notice">
-          {tr('Offline · Zuletzt geladene Titelliste', 'Offline · Last saved track list')}
+          {tr(
+            'Aktualisierung fehlgeschlagen · Gespeicherte Titelliste',
+            'Refresh failed · Saved track list',
+          )}
         </div>
       )}
       <TrackList tracks={tracks} album />

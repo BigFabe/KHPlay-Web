@@ -170,28 +170,46 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(version).then(async (c) => (await c.match(u.pathname)) || fetch(request)),
     )
-  else if (u.pathname === '/api/album')
-    event.respondWith(
-      (async () => {
-        let response
-        try {
-          response = await fetch(request)
-        } catch {
-          const saved = await (await caches.open('kh-live-albums')).match(request)
-          if (!saved) return Response.error()
-          return Response.json({ ...(await saved.json()), offline: true })
-        }
-        if (response.ok) {
-          try {
-            const c = await caches.open('kh-live-albums')
-            await c.put(request, response.clone())
-            const keys = await c.keys()
-            for (const key of keys.slice(0, -50)) await c.delete(key)
-          } catch {
-            // Storage can be full or disabled. A successful live response still wins.
-          }
-        }
-        return response
-      })(),
-    )
+  else if (u.pathname === '/api/album') event.respondWith(album(request))
 })
+
+const albumLimit = 2000
+const albumLifetime = 90 * 24 * 60 * 60 * 1000
+async function album(request) {
+  let cache, saved
+  try {
+    cache = await caches.open('kh-live-albums')
+    saved = await cache.match(request)
+    // Older versions saved albums without a timestamp. Keep them for offline use.
+    const stored = Number(saved?.headers.get('x-khplay-saved'))
+    const age = Date.now() - stored
+    if (stored && age >= 0 && age < albumLifetime && request.cache !== 'reload') return saved
+  } catch {
+    // Cache storage can be disabled. Continue with a live request.
+  }
+
+  let response
+  try {
+    response = await fetch(request)
+  } catch {
+    if (!saved) return Response.error()
+  }
+  if (saved && (!response || response.status >= 500)) {
+    return Response.json({ ...(await saved.json()), offline: true })
+  }
+  if (!response.ok || !cache) return response
+  try {
+    const copy = response.clone()
+    await cache.put(
+      request,
+      new Response(copy.body, {
+        headers: { 'Content-Type': 'application/json', 'X-KHPlay-Saved': String(Date.now()) },
+      }),
+    )
+    const keys = await cache.keys()
+    for (const key of keys.slice(0, -albumLimit)) await cache.delete(key)
+  } catch {
+    // A full disk must not prevent playback.
+  }
+  return response
+}

@@ -94,8 +94,12 @@ export function openAlbum(a) {
   remember([a])
   go('album/' + encodeURIComponent(a.id))
 }
-export async function getAlbum(id) {
-  const { tracks, related, offline, ...data } = await catalog('album', id)
+export async function getAlbum(id, refresh = false) {
+  const { tracks, related, offline, ...data } = await catalog(
+    'album',
+    id,
+    refresh ? { cache: 'reload' } : {},
+  )
   const [album] = remember([data])
   const d = normalize({ ...album, tracks, related })
   if (!d.tracks.length) throw Error('empty')
