@@ -6,9 +6,7 @@ import {
   saved,
   format,
   minimum,
-  phase,
   season,
-  weather,
   motion,
   install,
   panel,
@@ -23,7 +21,6 @@ import {
   accountFavorites,
 } from './store'
 import { changeFormat, cacheSize, cacheMessage, reorder, lastUser, lastResult, scrobble } from './player'
-import { summary, report, refreshWeather } from './weather'
 import { base } from './library'
 const pending = saved('pending', '')
 function Options({ label, state, choices, onChange }) {
@@ -393,17 +390,6 @@ export function Preferences() {
       <AudioCache />
       <hr />
       <Select
-        label={tr('Tageszeit', 'Time of day')}
-        state={phase}
-        choices={{
-          auto: tr('Automatisch', 'Automatic'),
-          dawn: tr('Morgen', 'Morning'),
-          day: tr('Tag', 'Day'),
-          dusk: tr('Abend', 'Evening'),
-          night: tr('Nacht', 'Night'),
-        }}
-      />
-      <Select
         label={tr('Jahreszeit', 'Season')}
         state={season}
         choices={{
@@ -414,46 +400,6 @@ export function Preferences() {
           winter: 'Winter',
         }}
       />
-      <Select
-        label={tr('Wetter am See', 'Lake weather')}
-        state={weather}
-        onChange={(v) => {
-          if (
-            v === 'local' &&
-            !confirm(
-              tr(
-                'Für das Wetter sendet dein Browser den auf 0,1° gerundeten Standort an Open-Meteo. KHPlay speichert keine Koordinaten. Fortfahren?',
-                'For local weather your browser sends coordinates rounded to 0.1° to Open-Meteo. KHPlay does not store coordinates. Continue?',
-              ),
-            )
-          )
-            return
-          weather.value = v
-          if (v !== 'local') report.value = null
-          else refreshWeather()
-        }}
-        choices={{
-          local: tr('Mein Standort', 'My location'),
-          clear: tr('Klar', 'Clear'),
-          clouds: tr('Bewölkt', 'Cloudy'),
-          fog: tr('Nebel', 'Fog'),
-          rain: tr('Regen', 'Rain'),
-          snow: tr('Schnee', 'Snow'),
-        }}
-      />
-      {weather.value === 'local' && (
-        <>
-          <p>
-            {summary()} ·{' '}
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-              Open-Meteo
-            </a>
-          </p>
-          <button class="text" onClick={refreshWeather}>
-            {tr('Aktualisieren', 'Refresh')}
-          </button>
-        </>
-      )}
       <Switch label={tr('Animationen', 'Animations')} state={motion} />
       <hr />
       {['connect', 'last'].map((v) => (

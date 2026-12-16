@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks'
-import { scene, season, motion, currentDate, tr } from './store'
+import { season, motion, currentDate, tr } from './store'
 
-import { sky as weather, south } from './weather'
+import { scene, sky as weather, south, fresh } from './weather'
 function image(name) {
   const img = new Image()
   img.src = '/art/' + name + '.png'
@@ -20,7 +20,7 @@ async function layers(phase, ground) {
   ]
   return Promise.all([...names.map(image), fetch('/art/' + phase + '.json').then((r) => r.json())])
 }
-function shore(peaks, land, w, h) {
+function shore(peaks, land, w, h, night) {
   const bitmap = new OffscreenCanvas(w, h)
   const ctx = bitmap.getContext('2d')
   ctx.imageSmoothingEnabled = false
@@ -67,6 +67,17 @@ function shore(peaks, land, w, h) {
       }
     }
   }
+  if (night) {
+    // The owl's branch ends at (280, 119). The panorama crops away its original tree.
+    ctx.fillStyle = '#17152e'
+    ctx.fillRect(279, 97, 5, h - 97)
+    for (let y = 0; y < 57; y++) {
+      const r = Math.floor(y * 0.23 + (y % 12) * 0.36)
+      const x = 281 + Math.round(Math.sin(y * 0.68))
+      ctx.fillRect(x - r, 91 + y, r * 2 + 1, 1)
+      if (y % 12 === 11) ctx.fillRect(x - r - 2, 91 + y, 2 * r + 5, 1)
+    }
+  }
   return bitmap
 }
 
@@ -87,8 +98,9 @@ function frame(ctx, assets, phase, climate, sky, tick) {
     ctx.drawImage(img, x, y)
     ctx.globalAlpha = 1
   }
-  const cloudy = ['fog', 'rain', 'snow', 'clouds'].includes(sky)
-  const cold = climate === 'winter' || sky === 'snow'
+  const cloudy = sky !== 'clear' && sky !== 'wind'
+  const windy = sky === 'wind' || sky === 'storm'
+  const cold = climate === 'winter' || sky === 'snow' || fresh.value?.temp <= 3
   for (let x = 0; x < w; x += 288) {
     draw(skyline, x)
     if (night && !cloudy) {
@@ -99,7 +111,7 @@ function frame(ctx, assets, phase, climate, sky, tick) {
   }
   const offset = Math.max(0, Math.min(20, Math.round((w - 320) / 8)))
   draw(sun, 157 + offset, night ? 13 : 26, cloudy ? 0.46 : 1)
-  const drift = Math.round(25 * Math.sin(tick / 210))
+  const drift = windy ? (tick * 2) % 576 : Math.round(25 * Math.sin(tick / 210))
   for (let x = drift - 288; x < w; x += 288) {
     ctx.save()
     if ((x - drift) % 576) {
@@ -110,7 +122,7 @@ function frame(ctx, assets, phase, climate, sky, tick) {
     ctx.restore()
   }
   // The stationary shore is composed once, even while the sky and sprites move.
-  if (assets.shore?.width !== w) assets.shore = shore(peaks, land, w, h)
+  if (assets.shore?.width !== w) assets.shore = shore(peaks, land, w, h, night)
   draw(assets.shore)
   const frame = frames[tick % frames.length]
   for (let i = 0; i < frame.length; i += 3) {
@@ -120,10 +132,15 @@ function frame(ctx, assets, phase, climate, sky, tick) {
       (group === 'coat' && !cold) ||
       (group === 'fishing' && climate !== 'summer') ||
       (group === 'boat' && climate === 'summer') ||
-      (['boat', 'fishing', 'fair', 'stars'].includes(group) && cloudy)
+      (['boat', 'fishing', 'fair', 'stars'].includes(group) && (cloudy || windy))
     )
       continue
-    ctx.drawImage(sheet, x, y, b, d, frame[i + 1], frame[i + 2], b, d)
+    // Both blinking frames include the perch. Follow the translated shore on narrow screens.
+    const owl = night && (frame[i] === 27 || frame[i] === 134)
+    const narrowPerch = owl && w <= 315
+    const left = frame[i + 1] + (narrowPerch ? w - 292 : 0)
+    const top = frame[i + 2] - (narrowPerch ? 34 : 0)
+    ctx.drawImage(sheet, x, y, b, d, left, top, b, d)
   }
   if (phase === 'dusk' && w > 340) {
     for (const [x, y, size] of [
@@ -142,17 +159,34 @@ function frame(ctx, assets, phase, climate, sky, tick) {
   if (cloudy) {
     ctx.fillStyle = '#504c7990'
     ctx.fillRect(0, 0, w, h)
-    if (sky === 'rain' || sky === 'snow') {
-      const rain = sky === 'rain'
+    if (sky === 'rain' || sky === 'snow' || sky === 'storm') {
+      const rain = sky !== 'snow'
       ctx.fillStyle = '#f9ebffb8'
-      for (let j = 0; j < w / 2; j++)
+      for (let j = 0; j < w / (windy ? 1 : 2); j++)
         ctx.fillRect(
-          (j * 151 + Math.floor(tick / (rain ? 1 : 4))) % w,
+          (j * 151 + Math.floor(tick * (windy ? 3 : rain ? 1 : 0.25))) % w,
           (j * j * 17 + tick * (rain ? 6 : 1)) % h,
           1,
-          rain ? 4 : 1,
+          windy ? 6 : rain ? 4 : 1,
         )
     }
+  }
+  if (sky === 'wind') {
+    ctx.fillStyle = '#ffeed888'
+    for (let i = 0; i < w / 20; i++) {
+      const x = (i * 67 + tick * (3 + (i % 3))) % w
+      const y = 25 + ((i * 29) % 110) + Math.round(Math.sin(tick / 5 + i) * 3)
+      ctx.fillRect(x, y, 5 + (i % 9), 1)
+    }
+  }
+  if (sky === 'storm') {
+    ctx.fillStyle = '#221d4550'
+    ctx.fillRect(0, 0, w, h)
+    // A soft glow in the clouds, without rapid flashes.
+    const glow = Math.max(0, 1 - Math.abs((tick % 87) - 43) / 5)
+    ctx.globalAlpha = glow * 0.23
+    ctx.fillStyle = '#e3d4ff'
+    ctx.fillRect(0, 0, w, 70)
   }
   ctx.restore()
 }

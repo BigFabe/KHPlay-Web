@@ -288,7 +288,7 @@ header:has(+ main .hero) .search {
 .hero h1 {
   font-size: clamp(42px, 4.35vw, 64px);
   letter-spacing: -0.044em;
-  margin: 10px 0 6px;
+  margin: 0 0 6px;
   text-shadow: 0 2px 6px #28103230;
 }
 .mixinfo {
@@ -338,10 +338,13 @@ header:has(+ main .hero) .search {
 .secondary:hover {
   background: #4b374f;
 }
+.expand:not(:hover) {
+  background: #201024a3;
+}
 .expand {
   position: absolute;
-  right: 20px;
-  bottom: 19px;
+  right: 16px;
+  bottom: 15px;
   width: 38px;
   height: 38px;
   border-color: #ffffff21;
@@ -1167,15 +1170,8 @@ select,
     margin-top: 13px;
     gap: 10px;
   }
-  .intro .eyebrow {
-    font-size: 10px;
-    gap: 6px;
-    text-shadow: 0 1px 5px #22111c;
-  }
-  .eyebrow svg {
-    width: 18px;
-  }
   .expand {
+    bottom: auto;
     top: 12px;
     right: 12px;
   }
@@ -1370,13 +1366,4 @@ input[role='switch']:checked:before {
 .connect .dialogBody > :is(.text, .secondary, .primary),
 .last form > .text {
   margin: 18px 0;
-}
-@media (min-width: 761px) {
-  .hero .expand {
-    right: 16px;
-    bottom: 15px;
-  }
-  .hero .expand:not(:hover) {
-    background: #201024a3;
-  }
 }

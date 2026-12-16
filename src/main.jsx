@@ -18,10 +18,6 @@ import {
   Trophy,
   Sparkles,
   Expand,
-  Sunset,
-  Sunrise,
-  Moon,
-  Sun,
   ExternalLink,
 } from 'lucide-preact'
 import {
@@ -31,7 +27,6 @@ import {
   query,
   panel,
   toast,
-  scene,
   mix,
   remix,
   openAlbum,
@@ -135,24 +130,13 @@ function Header() {
   )
 }
 function Hero() {
-  const phase = scene.value
-  const [Icon, title] = {
-    day: [Sun, tr('Sonne am See', 'Sun by the lake')],
-    dawn: [Sunrise, tr('Morgen am See', 'Morning by the lake')],
-    dusk: [Sunset, tr('Abend am See', 'Evening by the lake')],
-    night: [Moon, tr('Nacht am See', 'Night by the lake')],
-  }[phase]
   const tracks = mix.value,
     minutes = Math.round(tracks.reduce((n, t) => n + t.seconds, 0) / 60)
   return (
     <div class="hero">
       <Lake />
       <div class="intro">
-        <div class="eyebrow">
-          <Icon size={21} />
-          {tr('Dein Tagesmix', 'Your daily mix')}
-        </div>
-        <h1>{title}</h1>
+        <h1>{tr('Dein Mix', 'Your mix')}</h1>
         <button class="mixinfo" onClick={() => go('mix')}>
           {tracks.length} {tr('Titel', 'tracks')}
           <i /> {minutes > 59 ? Math.floor(minutes / 60) + tr(' Std. ', ' hr ') : ''}
@@ -170,7 +154,7 @@ function Hero() {
             }
           >
             <Play size={19} fill="currentColor" />
-            {tr('Mix starten', 'Play mix')}
+            {tr('Abspielen', 'Play')}
           </button>
           <Button
             label={tr('Neu mischen', 'New mix')}
@@ -590,7 +574,7 @@ function App() {
                 }
               >
                 <Play size={17} fill="currentColor" />
-                {tr('Mix starten', 'Play mix')}
+                {tr('Abspielen', 'Play')}
               </button>
             </div>
             <TrackList tracks={mix.value} />

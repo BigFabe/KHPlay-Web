@@ -17,9 +17,7 @@ export function saved(name, initial) {
 export const lang = saved('language', 'en'),
   format = saved('format', 'flac'),
   minimum = saved('minimum', 0),
-  phase = saved('phase', 'dusk'),
   season = saved('season', 'auto'),
-  weather = saved('weather', 'clear'),
   motion = saved('motion', true),
   recents = saved('recent', []),
   localFavorites = saved('likes', []),
@@ -46,19 +44,6 @@ window.addEventListener('beforeinstallprompt', (e) => {
 })
 window.addEventListener('appinstalled', () => (install.value = null))
 setInterval(() => (currentDate.value = new Date()), 60000)
-export const scene = computed(() => {
-  if (phase.value !== 'auto') return phase.value
-  const date = currentDate.value,
-    h = date.getHours() + date.getMinutes() / 60
-  const rise = [8, 7, 5, 7][Math.floor(((date.getMonth() + 1) % 12) / 3)]
-  return h < rise - 0.6 || h >= 25.6 - rise
-    ? 'night'
-    : h < rise + 1
-      ? 'dawn'
-      : h >= 24 - rise
-        ? 'dusk'
-        : 'day'
-})
 let timer
 export function notify(msg) {
   toast.value = msg
@@ -84,6 +69,9 @@ export const seeds = picks.map(normalize),
   albums = new Map(seeds.map((d) => [d.album.id, d.album]))
 const samples = saved('liveSamples', [])
 try {
+  localStorage.removeItem('phase')
+  localStorage.removeItem('weather')
+  localStorage.removeItem('report')
   localStorage.removeItem('samples')
   localStorage.removeItem('feeds')
 } catch {}

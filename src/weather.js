@@ -1,81 +1,67 @@
-import { signal, effect, computed } from '@preact/signals'
-import { saved, weather, currentDate, tr } from './store'
+import { signal, computed } from '@preact/signals'
+import { currentDate } from './store'
+import { conditions, daylight } from './conditions'
 
-export const report = saved('report', null),
-  fetching = signal(false),
-  unavailable = signal(false)
-const fresh = computed(() =>
-  report.value && currentDate.value.getTime() - report.value.at < 3 * 3600000 ? report.value : null,
-)
-export const sky = computed(() =>
-  weather.value === 'local' ? fresh.value?.sky || 'clear' : weather.value,
-)
-export const south = computed(() => weather.value === 'local' && fresh.value?.south)
-export function summary() {
-  const data = fresh.value
-  if (fetching.value) return tr('Wetter wird geladen …', 'Loading weather …')
-  if (unavailable.value)
-    return tr(
-      'Wetter nicht erreichbar. Prüfe die Standortfreigabe.',
-      'Weather unavailable. Check location permission.',
-    )
-  if (!data) return tr('Noch keine Wetterdaten.', 'No weather data yet.')
-  const names = {
-    clear: tr('Klar', 'Clear'),
-    clouds: tr('Bewölkt', 'Cloudy'),
-    fog: tr('Nebel', 'Fog'),
-    rain: tr('Regen', 'Rain'),
-    snow: tr('Schnee', 'Snow'),
-  }
-  return [
-    data.temp + ' °C',
-    names[data.sky],
-    new Date(data.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  ].join(' · ')
-}
+export const fresh = signal(null)
+export const sky = computed(() => fresh.value?.sky || 'clear')
+export const south = computed(() => fresh.value?.south)
+export const scene = computed(() => daylight(currentDate.value, fresh.value))
+
 let last = 0
-export async function refreshWeather() {
-  if (fetching.value) return
+let pending = false
+let permission
+async function refreshWeather() {
+  if (document.hidden || pending || permission?.state === 'denied') return
+  if (Date.now() - last < 3600000 || (last && permission?.state === 'prompt')) return
   last = Date.now()
-  fetching.value = true
-  unavailable.value = false
+  pending = true
   try {
     const { coords } = await new Promise((ok, fail) =>
       navigator.geolocation.getCurrentPosition(ok, fail, { maximumAge: 3600000, timeout: 14000 }),
     )
+    if (permission?.state === 'denied') return
     const url = new URL('https://api.open-meteo.com/v1/forecast')
     url.search = new URLSearchParams({
       latitude: coords.latitude.toFixed(1),
       longitude: coords.longitude.toFixed(1),
-      current: 'weather_code,temperature_2m',
+      current: 'weather_code,temperature_2m,wind_speed_10m,cloud_cover',
+      daily: 'sunrise,sunset',
+      timeformat: 'unixtime',
+      forecast_days: '1',
+      timezone: 'auto',
     })
-    const response = await fetch(url, { signal: AbortSignal.timeout(12000) })
-    const {
-      current: { weather_code: code, temperature_2m: temp },
-    } = await response.json()
-    const sky =
-      code < 2
-        ? 'clear'
-        : code <= 3
-          ? 'clouds'
-          : code <= 48
-            ? 'fog'
-            : (code >= 71 && code <= 77) || code === 85 || code === 86
-              ? 'snow'
-              : 'rain'
-    if (weather.value === 'local')
-      report.value = { at: Date.now(), temp: Math.round(temp), sky, south: coords.latitude < 0 }
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12000) })
+    if (!response.ok) throw Error()
+    const result = conditions(await response.json(), coords.latitude < 0, Date.now())
+    if (!permission || permission.state === 'granted') fresh.value = result
   } catch {
-    unavailable.value = true
+    fresh.value = null
   } finally {
-    fetching.value = false
+    pending = false
   }
 }
-effect(() => {
-  if (
-    weather.value === 'local' &&
-    currentDate.value.getTime() - Math.max(last, report.value?.at || 0) > 3600000 &&
-    !document.hidden
-  )
-    refreshWeather()
-})
+
+async function startWeather() {
+  if (!navigator.geolocation) return
+  try {
+    permission = await navigator.permissions.query({ name: 'geolocation' })
+    permission.onchange = () => {
+      if (permission.state !== 'granted') fresh.value = null
+      else if (!pending) {
+        last = 0
+        refreshWeather()
+      }
+    }
+  } catch {
+    // Browsers without the Permissions API still prompt through geolocation.
+  }
+  refreshWeather()
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      currentDate.value = new Date()
+      refreshWeather()
+    }
+  })
+  setInterval(refreshWeather, 60000)
+}
+startWeather()

@@ -37,7 +37,7 @@ For a remote server, use an HTTPS reverse proxy with access control. The player 
 | Control playback | Press Space to pause. Click the title for the full player or the cover for the album. |
 | Skip short jingles | Set a minimum track length for automatic playback. You can still play any track manually. |
 | Save bandwidth | Switch from FLAC to MP3. If one format is unavailable, the player tries the other. |
-| Set the mood | Pick a season, change the weather or turn off animations for a still scene. |
+| Set the mood | Pick a season or turn off animations. Weather and daylight follow your location automatically when you grant access. |
 
 Settings, history and local favorites stay in your browser. The [player guide](docs/guide.md) covers offline listening, optional KHInsider favorites sync, Last.fm and local builds.
 
